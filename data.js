@@ -1,0 +1,115 @@
+// Squads. Every player here is invented; none is based on a real cricketer.
+const T = { fair:[226,178,148], pale:[238,196,170], tan:[198,146,108], wheat:[182,130,92], brown:[170,116,80], deep:[142,92,62], dark:[112,70,48], ebony:[86,54,38] };
+const H = { black:[20,15,14], brown:[58,36,24], dark:[34,23,18], sandy:[150,112,66], blond:[196,158,98], ginger:[150,72,34], grey:[120,118,116] };
+const L = (tone, hair, col='black', beard=0, extra='', m={}) => ({ tone:T[tone], hair, col:H[col], beard, extra, m });
+// name, role, batting, power, bowling style, bowling skill, pace km/h, left-handed bat?, look
+const P = (n, role, bat, pow, style, bowl, kmh, lh, look, ht=1) => ({ n, role, bat, pow, style, bowl, kmh, lh:!!lh, look, ht });
+
+export const TEAMS = [
+ { id:'IND', name:'India', pri:'#1b56c4', acc:'#ff7a1a', trim:'#ffffff', style:'sash', players:[
+  P('Veer Chauhan','Bat',86,92,'off',38,82,0, L('wheat','hair_side','black',.55,'moustache',{jaw_wide:.7,heavy:.55,nose_big:.3}), .985),
+  P('Nakul Deshpande','Bat',84,70,'med',22,118,1, L('tan','hair_short','dark',.22,'',{face_lean:.7,slim:.6,nose_slim:.4}), 1.01),
+  P('Kabir Anand','Bat',91,80,'leg',30,80,0, L('wheat','hair_spiky','black',.75,'beard_short',{jaw_slim:.4,face_lean:.4,nose_big:.35}), 1.0),
+  P('Devraj Thakkar','Bat',83,84,'med',28,120,0, L('brown','hair_curly','black',.15,'moustache',{face_fat:.4,nose_wide:.4}), .99),
+  P('Gurtej Dhillon','All',78,94,'med',72,132,0, L('wheat','patka','black',1,'beard_full',{nose_big:.6,jaw_wide:.4,heavy:.7}), 1.035),
+  P('Zaheen Mirza','All',74,72,'off',76,86,1, L('wheat','hair_side','dark',.4,'',{nose_big:.8,chin_long:.4,slim:.3}), 1.01),
+  P('Jeevan Negi','Keeper',77,82,'med',10,110,0, L('tan','hair_spiky','black',.06,'',{asian:.55,jaw_slim:.4,slim:.4}), .965),
+  P('Bikash Thapa','Bowl',44,50,'leg',83,82,0, L('wheat','hair_long','black',.1,'',{asian:.8,eyes_narrow:.3,slim:.5}), .955),
+  P('Elango Murugan','Bowl',36,66,'fast',86,146,0, L('dark','hair_short','black',.35,'moustache',{nose_wide:.6,lips_full:.5,slim:.4}), 1.045),
+  P('Farhan Qazi','Bowl',30,52,'fast',84,142,1, L('wheat','hair_long','dark',.6,'beard_short',{face_lean:.6,nose_big:.6,slim:.3}), 1.03),
+  P('Omkar Shelke','Bowl',26,48,'fast',79,138,0, L('brown','hair_curly','black',.2,'moustache',{age:.4,jaw_wide:.3}), 1.0) ]},
+ { id:'AUS', name:'Australia', pri:'#f3c613', acc:'#0b6b45', trim:'#0b6b45', style:'panel', players:[
+  P('Lachlan Pryce','Bat',87,86,'med',20,116,1, L('fair','hair_short','sandy',.2,'',{euro:.9,jaw_wide:.6}), 1.02),
+  P('Cooper Haddow','Bat',84,90,'off',24,82,0, L('pale','hair_side','blond',.1,'',{euro:.9,face_fat:.3,heavy:.5}), 1.01),
+  P('Jed Marlowe','Bat',88,76,'med',30,122,0, L('fair','hair_short','brown',.5,'',{euro:.9,face_lean:.5}), 1.0),
+  P('Angus Tully','Bat',82,78,'leg',34,80,0, L('pale','hair_curly','ginger',.3,'beard_short',{euro:.9}), 1.03),
+  P('Brock Sanderling','All',78,92,'med',72,133,0, L('fair','hair_spiky','blond',.15,'',{euro:.9,jaw_wide:.8,heavy:.8}), 1.05),
+  P('Riley Quaid','All',73,74,'off',74,85,0, L('tan','hair_short','brown',.3,'',{euro:.7,nose_big:.4}), .99),
+  P('Flynn Ashdown','Keeper',76,80,'med',10,110,1, L('pale','hair_side','brown',.1,'',{euro:.9,slim:.4}), .98),
+  P('Darcy Whitlow','Bowl',40,55,'leg',84,83,0, L('pale','hair_long','blond',.2,'',{euro:.9,age:.3,heavy:.4}), 1.0),
+  P('Kane Burgoyne','Bowl',38,62,'fast',88,148,0, L('fair','hair_short','dark',.4,'moustache',{euro:.9,chin_long:.4}), 1.05),
+  P('Mitch Orrell','Bowl',30,50,'fast',84,144,1, L('fair','hair_spiky','brown',.1,'',{euro:.9,face_lean:.6}), 1.06),
+  P('Toby Strand','Bowl',22,44,'fast',80,140,0, L('pale','hair_short','ginger',.3,'',{euro:.9}), 1.03) ]},
+ { id:'PAK', name:'Pakistan', pri:'#0f7a4a', acc:'#d8f04a', trim:'#ffffff', style:'chevron', players:[
+  P('Shahmir Durrani','Bat',85,88,'leg',28,82,0, L('fair','hair_side','black',.3,'',{nose_big:.6,jaw_wide:.4}), 1.02),
+  P('Taimur Baig','Bat',84,72,'off',24,82,1, L('tan','hair_short','dark',.7,'beard_short',{face_lean:.4}), 1.0),
+  P('Asfand Khattak','Bat',87,84,'med',26,118,0, L('fair','hair_spiky','brown',.2,'',{nose_big:.5,euro:.3}), 1.03),
+  P('Daniyal Sheraz','Bat',81,76,'off',32,84,0, L('wheat','hair_curly','black',.5,'',{face_fat:.3}), .99),
+  P('Rafay Lodhi','All',76,94,'leg',78,90,0, L('tan','hair_long','black',.3,'',{nose_big:.4,jaw_wide:.5,heavy:.3}), 1.02),
+  P('Waleed Bangash','All',72,78,'med',74,134,0, L('wheat','hair_short','black',1,'beard_full',{nose_big:.6}), 1.03),
+  P('Ahsan Mirani','Keeper',74,74,'med',10,110,0, L('tan','hair_side','black',.12,'',{slim:.5}), .96),
+  P('Junaid Warraich','Bowl',34,58,'off',84,86,0, L('brown','hair_short','black',.8,'beard_short',{}), 1.0),
+  P('Zarrar Khosa','Bowl',36,60,'fast',88,150,0, L('fair','hair_long','brown',.4,'',{nose_big:.6,face_lean:.5}), 1.06),
+  P('Umair Tareen','Bowl',28,46,'fast',86,145,1, L('tan','hair_spiky','black',.2,'',{slim:.6}), 1.06),
+  P('Nadeem Sial','Bowl',20,40,'fast',80,140,0, L('wheat','hair_curly','black',.4,'moustache',{}), 1.0) ]},
+ { id:'ENG', name:'England', pri:'#8ec9ef', acc:'#c8202f', trim:'#12285a', style:'panel', players:[
+  P('Alfie Pemberton','Bat',84,88,'med',20,115,0, L('pale','hair_side','sandy',.1,'',{euro:1}), 1.01),
+  P('Rupert Lyle','Bat',83,78,'off',22,80,1, L('pale','hair_curly','brown',.3,'',{euro:1,face_lean:.4}), 1.0),
+  P('Callum Thorne','Bat',89,72,'off',28,82,0, L('fair','hair_short','dark',.5,'beard_short',{euro:1}), 1.0),
+  P('Idris Kamara','Bat',81,90,'med',34,124,0, L('dark','hair_short','black',.3,'',{african:.9,heavy:.4}), 1.03),
+  P('Freddie Ashworth','All',79,92,'med',76,136,1, L('pale','hair_spiky','ginger',.6,'beard_short',{euro:1,heavy:.7}), 1.05),
+  P('Miles Cartwright','All',72,72,'off',72,84,0, L('fair','hair_side','brown',.15,'',{euro:1}), .99),
+  P('Ollie Hargrave','Keeper',78,86,'med',10,110,0, L('pale','hair_short','blond',.1,'',{euro:1,face_fat:.3}), .98),
+  P('Theo Blackwood','Bowl',42,54,'fast',82,140,0, L('pale','hair_side','dark',.2,'',{euro:1}), 1.04),
+  P('Jasper Kell','Bowl',30,50,'fast',86,146,0, L('fair','hair_short','sandy',.3,'',{euro:1,slim:.4}), 1.07),
+  P('Samir Haque','Bowl',28,44,'leg',83,84,0, L('brown','hair_short','black',1,'beard_full',{}), .98),
+  P('Dom Fairley','Bowl',20,42,'fast',79,138,1, L('pale','hair_curly','ginger',.1,'',{euro:1}), 1.03) ]},
+ { id:'RSA', name:'South Africa', pri:'#1d7a3a', acc:'#f5c518', trim:'#f5c518', style:'sash', players:[
+  P('Pieter Lombaard','Bat',86,82,'med',22,118,0, L('fair','hair_short','sandy',.2,'',{euro:1,jaw_wide:.6}), 1.04),
+  P('Ruan Terblanche','Bat',85,86,'off',24,80,1, L('fair','hair_side','brown',.4,'',{euro:1}), 1.02),
+  P('Sipho Dlomo','Bat',84,76,'med',28,120,0, L('dark','hair_short','black',.2,'',{african:1}), .98),
+  P('Werner Kotzee','Bat',83,92,'med',30,122,0, L('pale','hair_spiky','blond',.1,'',{euro:1,heavy:.5}), 1.04),
+  P('Thabang Mokwena','All',77,86,'med',75,135,0, L('ebony','hair_short','black',.4,'',{african:1,heavy:.4}), 1.03),
+  P('Dewald Rouxel','All',72,72,'off',73,84,1, L('fair','hair_short','ginger',.5,'beard_short',{euro:1}), 1.0),
+  P('Hannes Swartz','Keeper',78,80,'med',10,110,0, L('pale','hair_side','dark',.1,'',{euro:1}), .99),
+  P('Lungelo Zwane','Bowl',38,60,'fast',85,145,0, L('ebony','hair_short','black',.1,'',{african:1,slim:.4}), 1.04),
+  P('Francois Nortje-Bell','Bowl',30,50,'fast',88,150,0, L('fair','hair_short','blond',.2,'',{euro:1,face_lean:.6}), 1.06),
+  P('Bandile Mabaso','Bowl',26,46,'fast',82,141,1, L('dark','hair_curly','black',.2,'',{african:1}), 1.03),
+  P('Imraan Davidse','Bowl',24,40,'leg',82,82,0, L('wheat','hair_short','black',.8,'beard_short',{}), .98) ]},
+ { id:'WIN', name:'West Indies', pri:'#7a1230', acc:'#f7b52c', trim:'#f7b52c', style:'chevron', players:[
+  P('Delroy Pantin','Bat',85,96,'off',34,82,1, L('ebony','hair_curly','black',.2,'',{african:1,heavy:.8}), 1.06),
+  P('Marlon Quashie','Bat',82,86,'med',24,118,0, L('dark','hair_short','black',.4,'',{african:1}), 1.01),
+  P('Jermaine Sealy','Bat',88,80,'off',30,82,0, L('ebony','hair_short','black',.1,'moustache',{african:1,slim:.3}), 1.0),
+  P('Rohan Maraj','Bat',82,78,'leg',36,82,1, L('brown','hair_side','black',.3,'',{}), .98),
+  P('Tyrone Gittens','All',78,97,'med',74,134,0, L('ebony','hair_short','black',.6,'beard_short',{african:1,heavy:.7}), 1.06),
+  P('Kester Bladen','All',73,88,'med',75,136,0, L('dark','hair_long','black',.3,'',{african:1}), 1.04),
+  P('Omari Frett','Keeper',76,88,'med',10,110,0, L('dark','hair_short','black',.1,'',{african:1,slim:.4}), .97),
+  P('Linval Cricklow','Bowl',36,60,'off',80,84,0, L('ebony','hair_curly','black',.5,'',{african:1}), 1.03),
+  P('Dexter Toussain','Bowl',32,64,'fast',88,149,0, L('ebony','hair_short','black',.1,'',{african:1,slim:.3}), 1.08),
+  P('Winslow Braith','Bowl',28,56,'fast',85,146,0, L('dark','hair_short','black',.2,'moustache',{african:1}), 1.08),
+  P('Nigel Pascal','Bowl',20,50,'fast',80,140,1, L('dark','hair_spiky','black',.1,'',{african:1}), 1.04) ]},
+ { id:'SRL', name:'Sri Lanka', pri:'#173a8f', acc:'#f6b21b', trim:'#f6b21b', style:'chevron', players:[
+  P('Kavindu Ratnasiri','Bat',85,90,'med',24,116,1, L('deep','hair_short','black',.1,'',{nose_wide:.5,heavy:.4}), .97),
+  P('Dilan Weerakoda','Bat',83,74,'off',26,82,0, L('brown','hair_side','black',.1,'',{}), .98),
+  P('Janith Samarakone','Bat',88,74,'off',30,84,1, L('deep','hair_short','black',.2,'',{face_lean:.4}), .99),
+  P('Ruwan Ekanaya','Bat',82,80,'leg',30,82,0, L('dark','hair_curly','black',.3,'moustache',{}), .98),
+  P('Pasindu Alwisa','All',76,84,'med',73,132,0, L('deep','hair_spiky','black',.15,'',{nose_wide:.5}), 1.0),
+  P('Chamod Wijetun','All',73,70,'off',77,86,0, L('brown','hair_short','black',.4,'',{}), .98),
+  P('Isuru Hettige','Keeper',78,78,'med',10,110,0, L('deep','hair_side','black',.05,'',{slim:.4}), .95),
+  P('Lahiru Bandaran','Bowl',34,52,'off',87,86,0, L('dark','hair_curly','black',.2,'',{face_fat:.5,heavy:.4}), .97),
+  P('Sahan Liyanagam','Bowl',30,50,'fast',85,143,0, L('deep','hair_long','blond',.1,'',{lips_full:.4}), 1.0),
+  P('Thilina Karunapal','Bowl',26,44,'fast',81,139,1, L('deep','hair_short','black',.1,'',{}), 1.0),
+  P('Nimesh Palihen','Bowl',20,40,'leg',81,80,0, L('brown','hair_short','black',.1,'',{}), .97) ]},
+ { id:'NZL', name:'New Zealand', pri:'#23272e', acc:'#7fd6d0', trim:'#ffffff', style:'panel', players:[
+  P('Hamish Rennick','Bat',85,88,'med',22,116,0, L('pale','hair_short','sandy',.3,'',{euro:1}), 1.02),
+  P('Tane Paratai','Bat',83,84,'med',26,120,0, L('brown','hair_curly','black',.2,'',{asian:.3,jaw_wide:.6,heavy:.5}), 1.01),
+  P('Josh Calloway','Bat',89,72,'off',34,82,0, L('fair','hair_side','brown',.5,'beard_short',{euro:1}), 1.0),
+  P('Finn McAulish','Bat',82,76,'off',28,82,1, L('pale','hair_spiky','ginger',.2,'',{euro:1}), .99),
+  P('Wiremu Tahanga','All',78,92,'med',74,134,0, L('brown','hair_short','black',.4,'',{asian:.2,jaw_wide:.8,heavy:.7}), 1.03),
+  P('Blair Denholme','All',73,74,'off',74,85,1, L('fair','hair_short','blond',.1,'',{euro:1}), 1.0),
+  P('Corey Maddocks','Keeper',77,82,'med',10,110,0, L('fair','hair_side','dark',.1,'',{euro:1}), .98),
+  P('Nikau Hohepai','Bowl',38,56,'fast',83,142,0, L('brown','hair_long','black',.2,'',{asian:.3}), 1.03),
+  P('Ewan Laidlore','Bowl',30,50,'fast',87,146,1, L('pale','hair_short','sandy',.2,'',{euro:1}), 1.05),
+  P('Isaac Trenbath','Bowl',26,46,'fast',82,140,0, L('pale','hair_curly','brown',.1,'',{euro:1}), 1.05),
+  P('Pravin Lalani','Bowl',24,40,'leg',82,82,0, L('wheat','hair_short','black',.4,'',{}), .97) ]},
+];
+TEAMS.forEach(t => t.players.forEach((p,i) => { p.team=t.id; p.no=[7,4,23,10,55,99,18,3,45,66,91][i]; p.fld = p.role==='Keeper'?86:60+((i*37+p.bat)%32); }));
+export const team = id => TEAMS.find(t => t.id===id);
+
+export const CHALLENGES = [
+ { id:'c1', name:'Six to win it', text:'Last ball. Five needed. Only the rope will do.', chase:{ target:152, runs:147, wkts:7, balls:1, of:20 }, opp:'AUS', time:'night', ground:'crown' },
+ { id:'c2', name:'Eighteen off six', text:'Final over, three wickets left and a packed house.', chase:{ target:171, runs:153, wkts:7, balls:6, of:20 }, opp:'PAK', time:'night', ground:'central' },
+ { id:'c3', name:'Tail-end thriller', text:'Two overs, 24 runs, one wicket standing.', chase:{ target:188, runs:164, wkts:9, balls:12, of:20 }, opp:'ENG', time:'dusk', ground:'devdar' },
+ { id:'c4', name:'Climb the mountain', text:'60 off four overs. Swing hard, pick your gaps.', chase:{ target:210, runs:150, wkts:5, balls:24, of:20 }, opp:'WIN', time:'day', ground:'sagar' },
+ { id:'c5', name:'Hold your nerve', text:'You are bowling. Keep them under 9 off the last over.', defend:{ target:166, runs:157, wkts:6, balls:6, of:20 }, opp:'RSA', time:'night', ground:'haveli' },
+];

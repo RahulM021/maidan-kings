@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maidan Kings</title>
+<meta name="claude:search" content="Maidan Kings is an original 3D cricket game played in the browser. You bat, bowl, run and take catches in quick matches, an eight-team cup, last-over challenges and nets. It has five original grounds (a city stadium, a seaside bowl, a hill ground, a desert oval and a giant arena), each with its own pitch, invented Indian and international players, replays, spoken commentary and painted-signboard menus. Works with keyboard, mouse or touch.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Shrikhand&family=Teko:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="Cricket ground"></canvas>
+<div id="load"><h1>Maidan<br>Kings</h1><p id="loadmsg">Rolling the pitch</p><div class="bar"><i id="loadbar"></i></div></div>
+<div id="hud" hidden></div>
+<div id="screen"></div>
+<div id="touch" hidden><div id="stick"><b></b></div><div id="moves"><button data-m="-1" aria-label="Move batter left">◀</button><span>Move</span><button data-m="1" aria-label="Move batter right">▶</button></div><div id="pads"></div></div>
+<div id="wipe"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

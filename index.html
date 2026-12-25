@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maidan Kings</title>
+<meta name="description" content="A 3D cricket game for phone and computer. Bat, bowl and field at five original grounds.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#241509">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Maidan Kings">
+<meta property="og:title" content="Maidan Kings"><meta property="og:description" content="A 3D cricket game for phone and computer."><meta property="og:image" content="/gt_crown.jpg">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#241509;touch-action:none}#game{position:fixed;border:0;transform-origin:0 0}#s{position:fixed;inset:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}</style>
+</head>
+<body>
+<div id="s"></div>
+<iframe id="game" src="play.html" title="Maidan Kings" allow="fullscreen; autoplay; vibrate; screen-wake-lock"></iframe>
+<script>
+// The game always opens in landscape. On a phone held upright the frame is turned a quarter, so you just turn the phone.
+const f=document.getElementById('game'),s=document.getElementById('s'),touch=matchMedia('(pointer:coarse)').matches;
+function fit(){const w=innerWidth,h=innerHeight,c=getComputedStyle(s),p=k=>parseFloat(c['padding'+k])||0,l=p('Left'),r=p('Right'),t=p('Top'),b=p('Bottom'),W=w-l-r,H=h-t-b;
+  if(touch&&H>W){f.style.width=H+'px';f.style.height=W+'px';f.style.transform=`translate(${w-r}px,${t}px) rotate(90deg)`;}
+  else{f.style.width=W+'px';f.style.height=H+'px';f.style.transform=`translate(${l}px,${t}px)`;}}
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));
+f.addEventListener('load',()=>f.contentWindow.focus());addEventListener('focus',()=>f.contentWindow.focus());
+</script>
+</body>
+</html>

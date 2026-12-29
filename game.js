@@ -112,14 +112,11 @@ export class Game{
   setCam(n,o={},cut){if(n==='close'&&o.a&&!this.replay)for(const x of this.actors)if(x!==o.a&&x.root.visible&&hyp(x.x-o.a.x,x.z-o.a.z)<(o.d||2.7)+1.2&&(x===this.sA||x===this.sB||x===this.ump||x===this.ump2||(x.x-o.a.x)*Math.sin(o.a.ry)+(x.z-o.a.z)*Math.cos(o.a.ry)>-.6))x.root.visible=false;this.cmode={n,...o,t0:this.t,cut:cut!==false};}
   camera(real){
     const c=this.cmode,cam=this.cam,p=v3(),l=v3();let f=35,k=9,b=this.ball;const T=this.t-(c.t0||0),narrow=cam.aspect<1?1.75:cam.aspect<1.4?1.2:1,ph=this.ui.isT,tall=cam.aspect<1,pn=ph?(tall?1.42:innerHeight<480?.92:narrow):narrow;   // pn: a little closer on phones
-    {const want=ph&&tall&&['bowl','aim','bat','follow','hit'].includes(c.n)?(c.n==='aim'?.17:.11):0;this.vo=c.cut?want:lerp(this.vo||0,want,1-Math.exp(-6*real));const w=innerWidth,h=innerHeight;if(this.vo>.002)cam.setViewOffset(w,h,0,h*this.vo,w,h);else if(cam.view?.enabled)cam.clearViewOffset();}   // upright: lift the play above the buttons
+    {const want=ph&&tall&&['bowl','aim','bat','follow'].includes(c.n)?(c.n==='aim'?.17:.11):0;this.vo=c.cut?want:lerp(this.vo||0,want,1-Math.exp(-6*real));const w=innerWidth,h=innerHeight;if(this.vo>.002)cam.setViewOffset(w,h,0,h*this.vo,w,h);else if(cam.view?.enabled)cam.clearViewOffset();}   // upright: lift the play above the buttons
     if(c.n==='menu'){const a=performance.now()*.00005+.9;p.set(Math.sin(a)*42,11+Math.sin(a*2)*3,Math.cos(a)*50);l.set(-Math.sin(a)*8,7,-Math.cos(a)*8);f=48;}
     else if(c.n==='hero'){const a=performance.now()*.0004;const w=cam.aspect>1.1;p.set(c.x+(w?-.2:1.0)+Math.sin(a)*.3,1.5,c.z+(w?4.7:6.2));l.set(c.x+(w?-.35:1.0),w?1.06:.35,c.z);f=w?31:38;}
     else if(c.n==='bowl'||c.n==='aim'){p.set(0,8.1,38);l.set(0,0,c.n==='aim'?-7:-5);f=(c.n==='aim'?15.8:16.8)*pn*[.78,1,1.2][this.set.zoom??1];k=6;}
     else if(c.n==='bat'){p.set((c.hand||1)*.2,5.0,-25.5);l.set(0,0,3.5);f=34*Math.min(pn,1.4)*[.82,1,1.15][this.set.zoom??1];k=6;}
-    else if(c.n==='hit'){ // same seat as the batting view, zoomed in on the batter so the stroke fills the screen
-      const back=c.s<0,z=c.z||0,a=this.sA;if(back)p.set((c.hand||1)*.2,5.0,-25.5);else p.set(0,8.1,38);const by=1.02+.06*z,bx=a?a.x-(c.hand||1)*.10:0,bz=a?a.z+.3:-8.6;
-      l.set(bx,by,bz);if(!back)l.z+=(1-z)*1.6;const fr=lerp(7.4,z>1?3.25:4.0,Math.min(z,1))*(tall?1.12:1)*Math.min(narrow,1.2);f=2*Math.atan(fr/2/p.distanceTo(l))*57.3;k=c.z?(c.z>1?13:12):3.6;}   // fr: metres of the scene shown top to bottom
     else if(c.n==='follow'){ // stays on the side it started from, so left is always left; it only slides, climbs and pans
       const s=c.s,zb=b.z*s,y0=s>0?8.1:5.0,z0=s>0?38:25.5,near=c.dz*s>.15;
       const pz=near?clamp(Math.max(zb+31,z0),z0,93):clamp(z0+(zb+(s>0?8.4:-8.4))*.45,s>0?15:12,z0);
@@ -135,11 +132,11 @@ export class Game{
       else if(c.v==='man'&&c.a){const a=c.a,m=hyp(a.x,a.z)||1,ox=a.x/m,oz=a.z/m,near=clamp(1-hyp(b.x-a.x,b.z-a.z)/45,0,1);p.set(a.x+ox*4.2-oz*1.5,1.9,a.z+oz*4.2+ox*1.5);l.copy(b).lerp(v3(a.x,1.5,a.z),.35+.35*near);f=38;}
       f*=Math.min(narrow,1.4);k=10;}
     if(c.cut){this.cp.copy(p);this.look.copy(l);this.cf=f;c.cut=false;}
-    const u=1-Math.exp(-k*real);this.cp.lerp(p,c.n==='menu'||c.n==='fly'?1:u);this.look.lerp(l,c.n==='hit'?1-Math.exp(-k*real):c.n==='follow'?1-Math.exp(-7*real):c.n==='rep'?1-Math.exp(-11*real):u);this.cf=lerp(this.cf||f,f,u);
+    const u=1-Math.exp(-k*real);this.cp.lerp(p,c.n==='menu'||c.n==='fly'?1:u);this.look.lerp(l,c.n==='follow'?1-Math.exp(-7*real):c.n==='rep'?1-Math.exp(-11*real):u);this.cf=lerp(this.cf||f,f,u);
     cam.position.copy(this.cp);if(this.shake>0){this.shake-=real;const q=this.shake*.10;cam.position.x+=rnd(-q,q);cam.position.y+=rnd(-q,q);}
     if(Math.abs(cam.fov-this.cf)>.001){cam.fov=this.cf;cam.updateProjectionMatrix();}cam.lookAt(this.look);
     // keep the crisp shadow map near the action
-    const tgt=c.n==='hit'?[this.look.x,this.look.z,c.z?7:17]:c.n==='bowl'||c.n==='bat'||c.n==='aim'?[0,-2,17]:c.n==='close'||c.n==='hero'?[c.a?c.a.x:c.x,c.a?c.a.z:c.z,7]:c.n==='menu'||c.n==='wide'||c.n==='fly'?[0,0,30]:[this.look.x,this.look.z,18];this.world.shadowBox(tgt[2]);this.world.follow(tgt[0],tgt[1]);
+    const tgt=c.n==='bowl'||c.n==='bat'||c.n==='aim'?[0,-2,17]:c.n==='close'||c.n==='hero'?[c.a?c.a.x:c.x,c.a?c.a.z:c.z,7]:c.n==='menu'||c.n==='wide'||c.n==='fly'?[0,0,30]:[this.look.x,this.look.z,18];this.world.shadowBox(tgt[2]);this.world.follow(tgt[0],tgt[1]);
   }
   /* ------------ people ------------ */
   addActor(a){this.actors.push(a);this.scene.add(a.root);return a;}
@@ -215,7 +212,7 @@ export class Game{
       if(meet){const X=p.x-(a.x+wx),Y=p.y-m.sweet[1]*h,Z=p.z-(a.z+wz);dx=clamp(X,-.55,.55);const az=clamp(Z,-.10,.10);dz=clamp(Z-az,-.9,.4);const lx=clamp(X-dx,-.25,.25);
         [dx,dz,a.lift]=this.connect(a,c,m.contact,p,ry,dx,dz,{n:c,x:lx*cs-az*sn,y:Y<0?clamp(Y,-.32,0):0,z:lx*sn+az*cs});}
       a.play(c,{t:S.LEAD,fade:clamp(T*.6,.07,.12),speed:sp});
-      sw.x=x0+dx;sw.z=z0+dz;sw.ry=ry;this.power=res.hit?res.power:0;this.setCam('hit',{hand,s:this.view==='bat'?-1:1,z:1},false);this.slow(.72,1.2);
+      sw.x=x0+dx;sw.z=z0+dz;sw.ry=ry;this.power=res.hit?res.power:0;this.slow(.72,1.2);
       this.tasks.add(dt=>{if(a.cur.n!==c)return false;q+=dt;const e=ease(clamp(q/T,0,1));a.x=x0+dx*e;a.z=z0+dz*e;a.ry=ry*e;if(q>T){a.speed+=(1-a.speed)*(1-Math.exp(-dt*9));}return q<T+.7;});this.swoosh={a,t:0};};
     let ai=null;if(!this.userBats){const fl=this.F.filter(a=>a!==this.kp&&a!==bow);ai=S.aiBat({D,bat:this.sA.p,hand,rootX:this.rootX,aggr:this.aggr(),settled:st,skill:df.ai,fielders:fl,read:M.lastType===D.type.id&&M.prevType===D.type.id?1:0});ai.tp=clamp(D.tBat-S.SWING+ai.e,.05,D.tBat+.1);}
     M.prevType=M.lastType;M.lastType=D.type.id;
@@ -223,7 +220,7 @@ export class Game{
     await this.until(()=>{const u=this.t-t0,tH=res&&res.hit&&sw.tc;D.pos(tH?Math.min(u,tH):u,this.ball);if(tH&&u>=tH){const a=this.sA;if(a.cur.n.startsWith('s_')){a.cur.t=a.cur.meta.contact;a.prev=null;a.w=1;a.x=sw.x;a.z=sw.z;a.ry=sw.ry;a.apply();this.recT=1;}}   // the frame that shows contact shows it exactly
       if(tH&&!res.rung&&u>=tH-sound.lag()*this.ts){res.rung=true;(sound.bat(res.q,res.edge),this.userBats&&navigator.vibrate?.(res.q>.8?28:14));}
       if(!bounced&&u>=D.tb&&!D.full){bounced=true;sound.thud(.22);this.burst(v3(D.tx,.03,D.zb),7,['#c9ab74','#b18f58'],.7,.9,.45);this.mk.dot.visible=false;}
-      if(!stepped&&!sw&&u>=stepT){stepped=true;this.setCam('hit',{hand,s:this.view==='bat'?-1:1,z:0},false);this.sA.play(D.L<6.6?'b_fwd':'b_bk',{fade:.16});}
+      if(!stepped&&!sw&&u>=stepT){stepped=true;this.sA.play(D.L<6.6?'b_fwd':'b_bk',{fade:.16});}
       if(this.userBats){this.showAim(!sw);if(cue){const lf=wantT+.015-u;this.mk.cue.scale.setScalar(.62+clamp(lf*3.4,0,2.6));const ok=Math.abs(lf)<.034*df.win;this.mk.cue.material.color.set(ok?'#7dff5a':'#ffffff');this.mk.goal.material.color.set(ok?'#7dff5a':'#ffd21f');if(sw||lf<-.10)this.cueG.visible=false;}
         if(!sw&&u>.06){const k=this.took('hit','loft','def','odd');if(k)swing(k==='def'?'defend':k,this.theta(),u);}}
       else if(ai&&!sw&&u>=ai.tp){if(ai.shot==='leave'){this.sA.play('b_leave',{fade:.1});sw={shot:'leave'};res={hit:false,left:true};}else swing(null,ai.theta,u,ai.shot);}
@@ -240,7 +237,7 @@ export class Game{
   /** ball beat the bat */
   async goThrough(res,D,t0,sw){
     const hand=this.hand,m=S.missed({D,shot:sw?sw.shot:'none',hand,rootX:this.rootX,res}),bow=this.bw,M=this.M;
-    this.slow(.85,.25);setTimeoutG(this,.20,()=>{if(this.cmode.n==='hit')this.setCam(this.view,{hand},false);});
+    this.slow(.85,.25);
     const fly=until=>this.until(()=>{const u=this.t-t0;D.pos(u,this.ball);return u>=until;});
     if(m.pad){await fly(D.tAt(-8.72));sound.thud(.55);const s=this.ball.clone();let q=0;this.tasks.add(dt=>{q+=dt;this.ball.set(s.x+q*.7*hand,Math.max(.036,s.y-3.5*q*q),s.z+q*1.6*Math.exp(-q));return q<1.6;});
       if(m.appeal){sound.roar(.45);bow.play('c_appeal',{fade:.15});this.near(5).forEach(a=>{a.face(0,12);a.play('c_appeal',{fade:.2});});this.ui.note('Howzat?');await this.wait(.7);this.setCam('close',{a:this.ump,d:3.0,off:.2},true);await this.wait(1.1);
@@ -263,8 +260,8 @@ export class Game{
     const F=S.flight([p0.x,Math.max(.05,p0.y),p0.z],res.vel),men=this.F.map(a=>({x:a.x,z:a.z,skill:a.p.fld,keeper:a===this.kp,a})),easy=this.userBats?[.80,.94,1.03][M.diff]:[1.05,1,.97][M.diff];
     men.forEach(m=>{if(m.a===this.bw){m.skill-=22;m.slow=true;}});const pl=S.planField(F,men,{diff:easy}),t0=Math.max(this.t-.05,Math.min(this.t,this.tRel+tHit)),tEv=t0;let u=0;   // the hit starts at the exact instant the bat met the ball, not a frame later
     const vel=res.vel,sp=hyp(vel[0],vel[2])||1,dx=vel[0]/sp,dz=vel[2]/sp;
-    const fol=()=>this.setCam('follow',{s:this.view==='bat'?-1:1,dz},false);this.setCam('hit',{hand,s:this.view==='bat'?-1:1,z:soft?1:1.01},false);
-    setTimeoutG(this,res.edge?.07:soft?.14:.27,()=>{if(this.cmode.n==='hit')fol();});   // stay on the batter through the stroke, then go with the ball
+    const fol=()=>this.setCam('follow',{s:this.view==='bat'?-1:1,dz},false);const seat=this.cmode;
+    setTimeoutG(this,res.edge?.07:soft?.14:.27,()=>{if(this.cmode===seat)fol();});   // hold the batting view, no zoom, until the stroke is finished, then go with the ball
     if(res.q>.75&&!res.edge)this.world.u.excite.value=Math.max(this.world.u.excite.value,.35);if(res.up>20){sound.mood(.75);}
     /* runners */
     const R={live:false,p:0,n:0,want:0,e:1,T:S.RUN_T};this.R=R;const ends=[[sA,-1],[sB,1]],from=[[sA.x,sA.z],[sB.x,sB.z]];

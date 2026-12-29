@@ -9,18 +9,25 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Maidan Kings">
 <meta property="og:title" content="Maidan Kings"><meta property="og:description" content="A 3D cricket game for phone and computer."><meta property="og:image" content="/gt_crown.jpg">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#241509;touch-action:none}#game{position:fixed;border:0;transform-origin:0 0}#s{position:fixed;inset:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#241509;touch-action:none}#game{position:fixed;border:0;transform-origin:0 0}#go{position:fixed;left:0;top:0;transform-origin:0 0;border:0;margin:0;padding:12px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#241509;color:#fff4dc;font:600 16px system-ui,sans-serif;text-align:center}
+#go b{font-size:40px;line-height:1.1;color:#ffb52b}#go span{background:#e2341d;border-radius:999px;padding:14px 38px;font-size:22px}#go small{opacity:.75;font-size:13px}#s{position:fixed;inset:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}</style>
 </head>
 <body>
 <div id="s"></div>
 <iframe id="game" src="play.html" title="Maidan Kings" allow="fullscreen; autoplay; vibrate; screen-wake-lock"></iframe>
+<button id="go" type="button"><b>Maidan Kings</b><span>Tap to play</span><small id="tip"></small></button>
 <script>
 // The game always opens in landscape. On a phone held upright the frame is turned a quarter, so you just turn the phone.
 const f=document.getElementById('game'),s=document.getElementById('s'),// any touch phone or tablet counts, including ones that report a mouse or stylus as the main pointer
   touch=matchMedia('(any-pointer:coarse)').matches&&(matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<900)||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 function fit(){const w=innerWidth,h=innerHeight,c=getComputedStyle(s),p=k=>parseFloat(c['padding'+k])||0,l=p('Left'),r=p('Right'),t=p('Top'),b=p('Bottom'),W=w-l-r,H=h-t-b;
   if(touch&&H>W){f.style.width=H+'px';f.style.height=W+'px';f.style.transform=`translate(${w-r}px,${t}px) rotate(90deg)`;}
-  else{f.style.width=W+'px';f.style.height=H+'px';f.style.transform=`translate(${l}px,${t}px)`;}}
+  else{f.style.width=W+'px';f.style.height=H+'px';f.style.transform=`translate(${l}px,${t}px)`;}
+  for(const k of['width','height','transform'])go.style[k]=f.style[k];}
+// phones: browsers only give full screen after a tap, so the game starts with one
+const go=document.getElementById('go'),d=document.documentElement,installed=navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches,canFull=!!(document.fullscreenEnabled&&d.requestFullscreen);
+if(touch&&!installed){go.style.display='flex';if(!canFull)document.getElementById('tip').textContent='For full screen: tap Share, then Add to Home Screen, and open it from there.';}
+go.addEventListener('click',async()=>{go.style.display='none';f.contentWindow.focus();if(canFull)try{await d.requestFullscreen({navigationUI:'hide'});await screen.orientation?.lock?.('landscape');}catch{}});
 fit();addEventListener('resize',fit);addEventListener('load',fit);addEventListener('pageshow',fit);window.visualViewport?.addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));
 f.addEventListener('load',()=>f.contentWindow.focus());addEventListener('focus',()=>f.contentWindow.focus());
 </script>

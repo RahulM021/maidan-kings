@@ -147,3 +147,19 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin:0;align-items
 @media(max-height:560px) and (orientation:landscape) and (min-width:640px){.istouch .in>.teams{grid-template-columns:repeat(8,1fr)}.istouch .in>.teams .tm{font-size:17px;line-height:.9;white-space:normal;min-height:40px;padding:6px 6px 2px}.istouch .tm i{right:-28px}}
 @media(max-height:560px) and (orientation:landscape){.istouch .cols .pl{max-width:140px!important}}
 @media(max-height:560px){.menu nav [data-a=nets]:nth-child(4){grid-column:1/-1}}
+/* phone pages use the whole screen, with the title and Back always in reach */
+@media(max-height:560px) and (orientation:landscape){
+.istouch .sheet:not(.toss){width:100%;max-width:none!important;min-height:100vh;min-height:100dvh;margin:0;padding-bottom:0;display:flex;flex-direction:column}
+.istouch .sheet:not(.toss)>header{position:sticky;top:0;z-index:4;padding:5px max(14px,env(safe-area-inset-right)) 3px max(14px,env(safe-area-inset-left));min-height:46px;flex:0 0 auto}
+.istouch .sheet:not(.toss)>.in{flex:1;display:flex;flex-direction:column;padding:6px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))}
+.istouch .sheet:not(.toss)>.in>*{flex:0 0 auto}
+.istouch .sheet:not(.toss) .in>.foot{margin:auto -14px -8px;padding:6px 14px 8px}
+.istouch .sheet.setup>.in{display:grid;grid-template-columns:76px minmax(0,1fr);gap:6px 10px;align-items:center;align-content:space-between}
+.istouch .setup .in>h3{margin:0;font-size:17px;line-height:.95}
+.istouch .setup .opts,.istouch .setup .foot{grid-column:1/-1}.istouch .setup .opts h3{margin:0 0 3px;font-size:17px}
+.istouch .setup .grounds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;gap:6px;margin:0;padding:0}
+.istouch .setup .grounds button{display:flex;padding-bottom:2px}.istouch .setup .grounds img{width:100%;height:clamp(34px,12vh,62px);aspect-ratio:auto;object-fit:cover}.istouch .setup .grounds b{font-size:15px}
+.istouch .setup .in>.foot{margin:0 -14px -8px}
+.istouch .sheet:not(.toss) nav{grid-template-columns:1fr 1fr!important;gap:8px!important;width:min(620px,100%);margin:auto}
+.istouch .sheet dl{gap:4px 10px;font-size:13px;line-height:1.3}.istouch .sheet kbd{font-size:15px}
+}

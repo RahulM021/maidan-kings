@@ -101,7 +101,7 @@ export class Game{
     else if(c.n==='close'){const a=c.a,r=a.ry+(c.off||.35)+T*.06,h=(a.p.ht||1),d=(c.d||2.7)*Math.min(narrow,1.3);const pel=a.by.pelvis.position,s=Math.sin(a.ry),q=Math.cos(a.ry),ax=a.x+pel.x*a.flip*q+pel.z*s,az=a.z-pel.x*a.flip*s+pel.z*q;p.set(ax+Math.sin(r)*d,(c.h||1.55)*h,az+Math.cos(r)*d);l.set(ax,(c.ly||1.42)*h,az);f=32;k=6;}
     else if(c.n==='wide'){const a=.7+T*.05;p.set(Math.sin(a)*54,17,Math.cos(a)*58);l.set(0,3,0);f=52;}
     else if(c.n==='fly'){const u=ease(clamp(T/(c.T||5),0,1));p.set(lerp(-58,-6,u),lerp(34,3.2,u),lerp(-52,-17,u));l.set(lerp(20,0,u),lerp(6,1.2,u),lerp(20,-6,u));f=lerp(58,40,u);}
-    else if(c.n==='rep'){if(c.v==='side'){p.set(-(c.hand||1)*6.4,1.5,-6.6);l.lerpVectors(v3(0,.9,-8.8),b,clamp(1-b.distanceTo(v3(0,.9,-8.8))/30,.0,.55));f=36;}
+    else if(c.n==='rep'){if(c.v==='side'){p.set(-(c.hand||1)*5.4,1.45,-7.2);const d=b.distanceTo(v3(0,.9,-8.8));l.lerpVectors(v3(0,.95,-9.3),b,clamp(d/20,0,.14));f=clamp(25+d*.9,25,38);}
       else if(c.v==='keeper'){p.set((c.hand||1)*1.3,1.55,-15.6);l.copy(b).lerp(v3(0,.9,-9.6),.5);f=30;}
       else if(c.v==='low'){p.set((c.hand||1)*2.6,.5,-4.2);l.copy(b).lerp(v3(0,.95,-9),.35);f=44;}
       else if(c.v==='sky'){const e=v3(c.dx||0,0,c.dz||1);p.set(c.x-e.x*7,2.2,c.z-e.z*7);l.copy(b);f=clamp(46-b.distanceTo(p)*.35,14,46);}
@@ -147,7 +147,7 @@ export class Game{
     const M=this.M,I=this.I,df=DIFF[M.diff],bow=this.F[I.bowler];this.baseline();
     const spin=S.isSpin(bow.p),types=S.typesFor(bow.p),str=I.bat[I.st],hand=this.hand,scale=df.scale*(spin?1.0:1);let plan,noball=false;this.presses.length=0;
     this.world.u.excite.value=.10+.25*M.heat;sound.mood(.15+.5*M.heat);this.hold=bow;
-    const follow=()=>{if(this.hold)this.ball.copy(this.hold.hand());};this.tasks.add(follow);
+    const follow=()=>{if(this.hold)this.ball.copy(this.hold.held());};this.tasks.add(follow);
     this.view=this.userBats?this.set.cam:'bowl';this.aimV=this.userBats&&this.heldAim?this.heldAim():null;this.ui.phase(this.userBats?'bat':this.userBowls?'bowl':'watch',{types});
     if(this.userBowls){
       this.setCam('aim');const A=this.aimB=this.aimB||{x:-hand*.2,L:6.4,i:0};A.i=Math.min(A.i,types.length-1);this.mk.g.visible=true;this.cueG.visible=false;this.ui.types(types,A.i);
@@ -179,7 +179,7 @@ export class Game{
       res=S.playShot({D,shot,theta:th,e,win:this.userBats?df.win*(st>.95?1.12:1):1,bat:this.sA.p,hand,rootX:this.rootX,settled:st,freePower:st>.95?1.05:1,boost:this.userBats?1.13:1,aimed:this.userBats});sw={tp,shot,e};
       const a=this.sA,c=S.SHOTS[shot].clip,m=store.meta[c],h=a.p.ht||1;sw.tc=D.tBat;
       if(res.hit&&m.sweet)sw.tc=clamp(D.tAt(a.z+m.sweet[2]*h),tp+.07,D.tBat+.10);
-      const T=res.hit?sw.tc-tp:S.SWING,sp=clamp(S.SWING/T,.45,2.6);a.play(c,{t:S.LEAD,fade:.085,speed:sp});let q=0;const p=D.pos(sw.tc),x0=a.x,z0=a.z;let dx=0,dz=0;a.lift=null;
+      const T=res.hit?sw.tc-tp:S.SWING,sp=clamp(S.SWING/T,.45,2.6);a.play(c,{t:S.LEAD,fade:clamp(T*.75,.07,.15),speed:sp});let q=0;const p=D.pos(sw.tc),x0=a.x,z0=a.z;let dx=0,dz=0;a.lift=null;
       if(res.hit&&m.sweet){const X=p.x-(a.x+m.sweet[0]*a.flip*h),Y=p.y-m.sweet[1]*h,Z=p.z-(a.z+m.sweet[2]*h);dx=clamp(X,-.55,.55);const az=clamp(Z,-.10,.10);dz=clamp(Z-az,-.9,.4);a.lift={n:c,x:clamp(X-dx,-.25,.25),y:clamp(Y,-.32,.62),z:az};}
       this.tasks.add(dt=>{if(a.cur.n!==c)return false;q+=dt;const e=ease(clamp(q/T,0,1));a.x=x0+dx*e;a.z=z0+dz*e;if(q>T){a.speed+=(1-a.speed)*(1-Math.exp(-dt*9));}return q<T+.7;});this.swoosh={a,t:0};};
     let ai=null;if(!this.userBats){const fl=this.F.filter(a=>a!==this.kp&&a!==bow);ai=S.aiBat({D,bat:this.sA.p,hand,rootX:this.rootX,aggr:this.aggr(),settled:st,skill:df.ai,fielders:fl,read:M.lastType===D.type.id&&M.prevType===D.type.id?1:0});ai.tp=clamp(D.tBat-S.SWING+ai.e,.05,D.tBat+.1);}
@@ -212,7 +212,7 @@ export class Game{
     if(m.bowled){if(m.chop)sound.bat(.2,true);await fly(D.tStump);this.breakStumps(-1,0,-D.v2,1);this.shake=.35;const s=this.ball.clone();let q=0;this.tasks.add(dt=>{q+=dt;this.ball.set(s.x+q*.6,Math.max(.036,s.y+q*.8-4.9*q*q),s.z-q*4);return q<1.2;});if(M.free||o_noball(this)){this.ui.note('Free hit, not out');await this.wait(1.3);return {runs:0};}await this.wait(.55);return {out:'bowled',tEv:t0+D.tStump};}
     const kp=this.kp,ky=S.clamp(D.pos(D.tKeep).y,.2,2),kx=clamp(D.pos(D.tKeep).x,-1.9,1.9),x0=kp.x;const far=Math.abs(kx-x0);let started=false;
     await this.until(()=>{const u=this.t-t0;D.pos(u,this.ball);if(u<D.tKeep-.25)kp.x=lerp(x0,kx,ease(clamp((u-D.tBat)/(D.tKeep-.25-D.tBat+.001),0,1)));else if(!started){started=true;kp.play('k_take',{fade:.08});}return u>=D.tKeep;});
-    sound.thud(.35);this.hold=kp;this.tasks.add(this.holdTask=()=>{if(this.hold)this.ball.copy(this.hold.hand());});
+    sound.thud(.35);this.hold=kp;this.tasks.add(this.holdTask=()=>{if(this.hold)this.ball.copy(this.hold.held());});
     if(m.stumped&&!M.free&&!o_noball(this)){await this.wait(.12);kp.play('k_break',{fade:.05});await this.wait(.1);this.breakStumps(-1,0,2,.8);sound.roar(.7);await this.wait(.8);return {out:'stumped',tEv:this.t-.8};}
     if(m.wide){this.ump.play('u_wide');this.ui.note('Wide');await this.wait(.3);this.say('wide');this.setCam('close',{a:this.ump,d:3.6,off:.15,h:1.6,ly:1.25},true);await this.wait(1.0);return {wide:true,runs:0};}
     if(D.hitsStumps===false&&Math.abs(D.sx)<.32&&D.sy<.95)sound.groan();await this.wait(.65);return {runs:0,beaten:!(res&&res.left)};
@@ -259,7 +259,7 @@ export class Game{
       const tT=pl.t-.02;let done=false;this.presses.length=0;
       this.tasks.add(()=>{const w=this.t-t0,r=(tT-w)/.95;if(w>tT+.12||done){this.ui.ring(null);return false;}if(r<1.6){this.ui.ring(r,pl);if(this.took('hit')){done=true;const er=Math.abs(tT-w);pl.caught=Math.random()<(er<.07?.985:er<.15?.82:.30);this.ui.note(er<.07?'Safe hands':er<.15?'Juggled':'Mistimed');this.ui.ring(null);return false;}}});}
     await this.until(()=>{flyB();return u>=pl.t;});
-    const grab=()=>{this.hold=a;this.holdTask&&this.tasks.delete(this.holdTask);this.tasks.add(this.holdTask=()=>{if(this.hold)this.ball.copy(this.hold.hand());});};
+    const grab=()=>{this.hold=a;this.holdTask&&this.tasks.delete(this.holdTask);this.tasks.add(this.holdTask=()=>{if(this.hold)this.ball.copy(this.hold.held());});};
     if(hard){
       if(pl.caught&&!M.free&&!this.nb){grab();sound.thud(.4);R.dead=true;R.want=0;sound.roar(1);this.world.u.excite.value=.85;await this.wait(pl.dive?.9:.55);return {out:'caught',by:a.idx,behind:a===this.kp,tEv,F,man:a,runs:0,th:res.th,dir:{x:p0.x,z:p0.z,dx,dz}};}
       if(!pl.caught){sound.groan();this.say('drop',{f:sur(a.p)});this.ui.note('Dropped!');I.drops=(I.drops||0)+1;const b0=this.ball.clone();let q=0;await this.until(()=>{q=this.t-t0-pl.t;this.ball.set(b0.x+dx*q*.9,Math.max(.036,b0.y+1.2*q-4.9*q*q),b0.z+dz*q*.9);return q>.95;});a.face(this.ball.x,this.ball.z);a.at(this.ball.x-Math.sin(a.ry)*.5,this.ball.z-Math.cos(a.ry)*.5);a.play('f_pickup',{fade:.15});if(!user)R.want=Math.max(R.want,R.n+R.want+(R.live?1:0)<1?1:0);await this.wait(.2);}

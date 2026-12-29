@@ -47,6 +47,8 @@ function paint(o,{pri,acc,skin},flat){const c=o.color,r=new Float32Array(o.n*3);
     if(flat){q=flat;s=1;}else if(y<.02&&x>.03){q=pri;s=x;}else if(x<.02&&z<.02&&y>.03){q=acc;s=y;}else if(z<.02&&x>.03){q=skin;s=x;}
     if(q){x=q.r*s;y=q.g*s;z=q.b*s;}r[i*3]=x;r[i*3+1]=y;r[i*3+2]=z;}
   o.rgb=r;return o;}
+// batting gloves in the team's second colour with white finger rolls, so the hands read from any camera
+function gloveColour(o,acc){const c=o.rgb;for(let i=0;i<o.n;i++){const r=c[i*3],g=c[i*3+1],b=c[i*3+2];if(Math.abs(r-.80)<.04&&Math.abs(g-.80)<.04&&Math.abs(b-.785)<.04){c[i*3]=acc.r;c[i*3+1]=acc.g;c[i*3+2]=acc.b;}}return o;}
 /* ------------ textures ------------ */
 function faceTexture(k,size=512){
   const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),I=x.createImageData(size,size),d=I.data,A=store.fa.data,B=store.fb.data,C=store.fc.data,W=store.fa.width,s=W/size;
@@ -96,6 +98,14 @@ let batTex;function batTexture(){if(batTex)return batTex;const c=document.create
     x.rotate(Math.PI/2);x.fillStyle='#fff';x.font='74px Shrikhand, Georgia, serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Dhamaal',12,6,190);x.restore();x.fillStyle='#ffc21a';x.fillRect(o+40,392,176,9);x.fillStyle='#e2341d';x.fillRect(o+40,407,176,20);x.fillStyle='rgba(40,24,12,.8)';x.fillRect(o,500,256,12);}
   x.fillStyle='#22242b';x.fillRect(480,0,32,24);x.fillRect(480,488,32,24);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=true;return batTex=t;}
 /* ------------ actor ------------ */
+// grip points measured on the rest pose in Blender (knuckle line, finger direction, palm), turned into bone-local points
+const GA=new THREE.Vector3(),GB=new THREE.Vector3(),GC=new THREE.Vector3(),GD=new THREE.Vector3(),GE=new THREE.Vector3();let GR;
+function grip(){if(GR)return GR;const inv=n=>store.skel.boneInverses[store.skel.bones.findIndex(b=>b.name===n)],bi=store.bind,t=v=>new THREE.Vector3(v[0],v[2],-v[1]);
+  const at=(n,p)=>p.applyMatrix4(bi).applyMatrix4(inv(n));
+  const H={l:{i:[-.3838,-.8082,.4465],d:[.5418,-.5887,-.5999],p:[-.7477,-.0117,-.6639],w:[.5048,-.2144,1.1078]},r:{i:[.3838,-.8082,.4465],d:[-.5418,-.5887,-.5999],p:[.7477,-.0117,-.6639],w:[-.5048,-.2144,1.1078]}};
+  const mid=(h,kd,kp)=>t(h.w).addScaledVector(t(h.d),kd).addScaledVector(t(h.p),kp),BAT=[0,-.3,1.0];
+  return GR={hand:at('hand_r',mid(H.r,.082,.028)),handAx:at('hand_r',mid(H.r,.082,.028).add(t(H.r.i))),bat:at('batbone',t(BAT)),batAx:at('batbone',t([BAT[0],BAT[1],BAT[2]-1])),
+    palm:{l:at('hand_l',mid(H.l,.085,.045)),r:at('hand_r',mid(H.r,.085,.045))}};}
 const MAT={};const once=(k,f)=>MAT[k]||(MAT[k]=f());
 export const materials=MAT;
 const R4=new THREE.Matrix4(),RM=new THREE.Matrix4(),RS=new THREE.Vector3();
@@ -119,7 +129,7 @@ export class Actor{
     this.level={};this.make=lo=>{ // build one detail level; the far one uses the light meshes from Blender
       const q=n=>lo&&store.parts[n+'_lo']?n+'_lo':n,vc=[],P=n=>paint(morphed(q(n),w),c),out=[],add=(geo,mat)=>{const m=this.add(geo,mat);out.push(m);return m;};
       vc.push(P(g.gloves?'arms_grip':'arms'),P('shoes'),P('collar'));
-      if(g.pads)vc.push(P('pads'));if(g.gloves)vc.push(P('gloves_bat'),P('armguard'));if(g.keep)vc.push(P('gloves_keep'));
+      if(g.pads)vc.push(P('pads'));if(g.gloves)vc.push(gloveColour(P('gloves_bat'),c.acc),P('armguard'));if(g.keep)vc.push(P('gloves_keep'));
       if(g.helmet)vc.push(P('helmet'));else if(g.hat)vc.push(P('sunhat'));else if(g.cap&&k.hair!=='patka')vc.push(P('cap'));
       if(k.hair==='patka'&&!g.helmet)vc.push(paint(morphed(q('patka'),w),c,c.pri.clone().multiplyScalar(.85)));
       add(merge(vc),once('vc',()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.58})));
@@ -151,11 +161,13 @@ export class Actor{
   tick(dt){if(!this.cur)return;const adv=(c,k)=>{c.t+=dt*k;const T=c.meta.T;if(c.meta.loop)c.t=((c.t%T)+T)%T;else c.t=Math.min(c.t,T-.0005);};
     adv(this.cur,this.speed);if(this.prev){adv(this.prev,1);this.w=Math.min(1,this.w+dt/this.fade);if(this.w>=1)this.prev=null;}this.apply();}
   apply(){
-    if(this.undo){for(const [o,p,q] of this.undo){o.position.copy(p);o.quaternion.copy(q);}this.undo=null;}
+    if(this.undo){for(let i=this.undo.length-1;i>=0;i--){const [o,p,q]=this.undo[i];o.position.copy(p);o.quaternion.copy(q);}this.undo=null;}
     for(const n in this.act)this.act[n].setEffectiveWeight(0);
     const w=this.w*this.w*(3-2*this.w);if(this.prev&&this.prev.n!==this.cur.n){const a=this.action(this.prev.n);a.time=this.prev.t;a.setEffectiveWeight(1-w);}
     const a=this.action(this.cur.n);a.time=this.cur.t;a.setEffectiveWeight(this.prev&&this.prev.n!==this.cur.n?w:1);this.mixer.update(0);
     if(this.lift&&this.lift.n===this.cur.n)this.reach();
+    const hs=this.gear.bat?1.28:this.gear.keep?1.1:1.22;this.by.hand_l.scale.setScalar(hs);this.by.hand_r.scale.setScalar(hs);
+    if(this.bat)this.gripBat();
     this.sleeves();
     const pel=this.by.pelvis;if(this.prev&&this.prev.shift){pel.position.x-=this.prev.shift[0]*(1-w);pel.position.z-=this.prev.shift[1]*(1-w);}
     this.root.position.set(this.x,this.y,this.z);this.root.rotation.y=this.ry;}
@@ -169,6 +181,18 @@ export class Actor{
       const ca=(o.a*o.a+d*d-o.b*o.b)/(2*o.a*d),E=o.pu.clone().addScaledVector(ax,o.a*ca).addScaledVector(pole,o.a*Math.sqrt(Math.max(0,1-ca*ca)));
       const qu=new THREE.Quaternion().setFromUnitVectors(o.pl.clone().sub(o.pu).normalize(),E.clone().sub(o.pu).normalize()).multiply(o.qu),ql=new THREE.Quaternion().setFromUnitVectors(o.ph.clone().sub(o.pl).normalize(),W.clone().sub(E).normalize()).multiply(o.ql);
       o.u.quaternion.copy(o.qc).invert().multiply(qu);o.l.quaternion.copy(qu).invert().multiply(ql);o.h.quaternion.copy(ql).invert().multiply(o.qh);}}
+  /** the handle always sits in the bottom hand: through blends, running, ball-reach and replays */
+  gripBat(){const G=grip(),b=this.by,B=b.batbone,rig=B.parent,H=b.hand_r;rig.updateMatrixWorld(true);const inv=R4.copy(rig.matrixWorld).invert();
+    if(!this.undo)this.undo=[];this.undo.push([B,B.position.clone(),B.quaternion.clone()]);
+    RM.multiplyMatrices(inv,H.matrixWorld);const hp=GA.copy(G.hand).applyMatrix4(RM),ax=GB.copy(G.handAx).applyMatrix4(RM).sub(hp).normalize(),p=GC.copy(hp);
+    RM.multiplyMatrices(inv,B.matrixWorld);const g0=GD.copy(G.bat).applyMatrix4(RM),a0=GE.copy(G.batAx).applyMatrix4(RM).sub(g0).normalize();
+    const along=Math.max(-.082,Math.min(.03,g0.clone().sub(p).dot(a0)));                 // where up the handle this hand holds
+    const off=a0.angleTo(ax),turn=new THREE.Quaternion().setFromUnitVectors(a0,ax),k=Math.min(1,Math.max(0,off-.5)/Math.max(off,1e-4));B.quaternion.premultiply(new THREE.Quaternion().slerp(turn,k));ax.copy(a0).applyQuaternion(new THREE.Quaternion().slerp(turn,k));
+    const centre=p.addScaledVector(ax,along);B.updateMatrixWorld(true);
+    RM.multiplyMatrices(inv,B.matrixWorld);B.position.add(centre.sub(GD.copy(G.bat).applyMatrix4(RM)));}
+  /** where a caught or carried ball sits: between both hands for a catch, else in the throwing hand */
+  held(out=new THREE.Vector3()){const G=grip(),b=this.by,n=this.cur.n;this.root.updateMatrixWorld(true);
+    out.copy(G.palm.r).applyMatrix4(b.hand_r.matrixWorld);if(/catch|take|pickup|dive/.test(n)){GA.copy(G.palm.l).applyMatrix4(b.hand_l.matrixWorld);if(GA.distanceTo(out)<.4)out.add(GA).multiplyScalar(.5);}return out;}
   /** shirt sleeves follow where the upper arm points but not how it twists */
   sleeves(){for(const s of['_l','_r']){const b=this.by,u=b['upperarm'+s],S=b['sleeve'+s],D=b['delt'+s];if(!S)return;if(!S.q0){S.q0=S.quaternion.clone();S.ax=b['lowerarm'+s].position.clone().normalize();S.d0=S.ax.clone().applyQuaternion(S.q0);}
     SW.setFromUnitVectors(S.d0,SV.copy(S.ax).applyQuaternion(u.quaternion).normalize());S.quaternion.copy(SW).multiply(S.q0);D.quaternion.identity().slerp(SW,.5).multiply(S.q0);S.position.copy(u.position);D.position.copy(u.position);}}

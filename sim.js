@@ -1,6 +1,6 @@
 // Pure cricket maths: no rendering here, so the same code runs the live game and quick simulations.
 // World axes: x = across, y = up, z = along the pitch. Striker's stumps at z=-10.06, bowler's at +10.06.
-export const G=9.81, R=.036, STUMP=10.06, CREASE=8.84, RX=66, RZ=71, STANCE_Z=-8.95, SWING=.15, LEAD=.15;
+export const G=9.81, R=.036, STUMP=10.06, CREASE=8.84, RX=66, RZ=71, STANCE_Z=-8.95, SWING=.18, LEAD=.12;
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, hyp=Math.hypot;
 export const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 export const gauss=()=>{let u=0;for(let i=0;i<6;i++)u+=Math.random();return (u-3)/.707;};
@@ -123,7 +123,7 @@ export function chooseShot(kind,theta,line,h,spin){
   if(t>=-112) return t<-66&&(spin||h<.40)?'sweep':'flick';
   return 'glance';
 }
-const naturalTheta={straight:2,ondrive:-24,cover:46,square:86,flick:-56,cut:92,latecut:138,pull:-78,sweep:-92,glance:-140,punch:22,defend:4,backdef:0,loft:4,inout:52,slog:-54,slogsweep:-88,hook:-86,upper:128,reverse:104,switch:62,revramp:150,scoop:-160,lap:-112,whip:-22,tennis:-6,charge:4,leave:0};
+export const naturalTheta={straight:2,ondrive:-24,cover:46,square:86,flick:-56,cut:92,latecut:138,pull:-78,sweep:-92,glance:-140,punch:22,defend:4,backdef:0,loft:4,inout:52,slog:-54,slogsweep:-88,hook:-86,upper:128,reverse:104,switch:62,revramp:150,scoop:-160,lap:-112,whip:-22,tennis:-6,charge:4,leave:0};
 /**
  * Turn a stroke into a result. e = timing error in seconds (- early, + late), win = timing window multiplier.
  * hand: +1 right-hander, -1 left-hander. Returns {hit, vel:[x,y,z], q, tag, shot,...}
@@ -163,7 +163,8 @@ export function playShot({D,shot,theta,e,win=1,bat,hand,rootX,settled=0,freePowe
   }
   return {...res,hit:true,...exit(th,Math.max(1.2,sp),up,hand,D)};
 }
-function exit(th,sp,up,hand,D){const a=th*Math.PI/180,u=up*Math.PI/180;return {th,sp,up,vel:[-hand*Math.sin(a)*Math.cos(u)*sp,Math.sin(u)*sp,Math.cos(a)*Math.cos(u)*sp]};}
+// power: how hard it was struck, against the hardest hit in the game
+function exit(th,sp,up,hand,D){const a=th*Math.PI/180,u=up*Math.PI/180;return {th,sp,up,power:clamp(sp/39,.03,1),vel:[-hand*Math.sin(a)*Math.cos(u)*sp,Math.sin(u)*sp,Math.cos(a)*Math.cos(u)*sp]};}
 /* ---------------- ball in play ---------------- */
 export const outside=(x,z)=>(x/RX)**2+(z/RZ)**2>1;
 export function flight(p,v,{max=9,grass=COND.gr}={}){

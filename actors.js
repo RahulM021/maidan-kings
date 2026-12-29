@@ -47,6 +47,8 @@ function paint(o,{pri,acc,skin},flat){const c=o.color,r=new Float32Array(o.n*3);
     if(flat){q=flat;s=1;}else if(y<.02&&x>.03){q=pri;s=x;}else if(x<.02&&z<.02&&y>.03){q=acc;s=y;}else if(z<.02&&x>.03){q=skin;s=x;}
     if(q){x=q.r*s;y=q.g*s;z=q.b*s;}r[i*3]=x;r[i*3+1]=y;r[i*3+2]=z;}
   o.rgb=r;return o;}
+// white gloves with the finger rolls in the team's second colour: each hand reads as a hand, even far away
+function rolls(o,acc){const c=o.rgb;for(let i=0;i<c.length;i+=3)if(Math.abs(c[i]-.95)<.03&&Math.abs(c[i+1]-.95)<.03&&Math.abs(c[i+2]-.93)<.03){c[i]=acc.r;c[i+1]=acc.g;c[i+2]=acc.b;}return o;}
 /* ------------ textures ------------ */
 function faceTexture(k,size=512){
   const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),I=x.createImageData(size,size),d=I.data,A=store.fa.data,B=store.fb.data,C=store.fc.data,W=store.fa.width,s=W/size;
@@ -127,7 +129,7 @@ export class Actor{
     this.level={};this.make=lo=>{ // build one detail level; the far one uses the light meshes from Blender
       const q=n=>lo&&store.parts[n+'_lo']?n+'_lo':n,vc=[],P=n=>paint(morphed(q(n),w),c),out=[],add=(geo,mat)=>{const m=this.add(geo,mat);out.push(m);return m;};
       vc.push(P(g.gloves?'arms_grip':'arms'),P('shoes'),P('collar'));
-      if(g.pads)vc.push(P('pads'));if(g.gloves)vc.push(P('gloves_bat'),P('armguard'));if(g.keep)vc.push(P('gloves_keep'));
+      if(g.pads)vc.push(P('pads'));if(g.gloves)vc.push(rolls(P('gloves_bat'),c.acc),P('armguard'));if(g.keep)vc.push(P('gloves_keep'));
       if(g.helmet)vc.push(P('helmet'));else if(g.hat)vc.push(P('sunhat'));else if(g.cap&&k.hair!=='patka')vc.push(P('cap'));
       if(k.hair==='patka'&&!g.helmet)vc.push(paint(morphed(q('patka'),w),c,c.pri.clone().multiplyScalar(.85)));
       add(merge(vc),once('vc',()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.58})));
@@ -164,7 +166,7 @@ export class Actor{
     const w=this.w*this.w*(3-2*this.w);if(this.prev&&this.prev.n!==this.cur.n){const a=this.action(this.prev.n);a.time=this.prev.t;a.setEffectiveWeight(1-w);}
     const a=this.action(this.cur.n);a.time=this.cur.t;a.setEffectiveWeight(this.prev&&this.prev.n!==this.cur.n?w:1);this.mixer.update(0);
     if(this.lift&&this.lift.n===this.cur.n)this.reach();
-    const hs=this.gear.bat?1.04:this.gear.keep?1.1:1.18;this.by.hand_l.scale.setScalar(hs);this.by.hand_r.scale.setScalar(hs);
+    const hs=this.gear.bat?.92:this.gear.keep?1.1:1.18;this.by.hand_l.scale.setScalar(hs);this.by.hand_r.scale.setScalar(hs);
     if(this.bat)this.gripBat();
     this.sleeves();
     const pel=this.by.pelvis;if(this.prev&&this.prev.shift){pel.position.x-=this.prev.shift[0]*(1-w);pel.position.z-=this.prev.shift[1]*(1-w);}
@@ -175,7 +177,9 @@ export class Actor{
     const J=['l','r'].map(s=>{const o={c:b['clavicle_'+s],u:b['upperarm_'+s],l:b['lowerarm_'+s],h:b['hand_'+s]};for(const n in{...o}){o['p'+n]=new THREE.Vector3();o['q'+n]=new THREE.Quaternion();rel(o[n],o['p'+n],o['q'+n]);}o.a=o.pu.distanceTo(o.pl);o.b=o.pl.distanceTo(o.ph);return o;});
     const D=new THREE.Vector3(L.x*this.flip/h,L.y/h,L.z/h).multiplyScalar(k0);for(let i=0;i<8;i++){if(J.every(o=>o.pu.distanceTo(SV.copy(o.ph).add(D))<(o.a+o.b)*.997))break;D.multiplyScalar(.8);}
     this.undo=[b.batbone,...J.flatMap(o=>[o.u,o.l,o.h])].map(o=>[o,o.position.clone(),o.quaternion.clone()]);b.batbone.position.add(D);
-    for(const o of J){const W=o.ph.clone().add(D),ax=W.clone().sub(o.pu),d=Math.max(ax.length(),Math.abs(o.a-o.b)+.02);ax.normalize();const pole=o.pl.clone().sub(o.pu);pole.addScaledVector(ax,-pole.dot(ax));if(pole.lengthSq()<1e-6)pole.set(0,-1,0);pole.normalize();
+    // turn bat and hands together about the grip when reaching alone is not enough
+    let Q=null,G0=null;if(L.q&&L.q.w<.99999){Q=new THREE.Quaternion().slerp(L.q,k0);G0=J[0].ph.clone().add(J[1].ph).multiplyScalar(.5).add(D);b.batbone.position.sub(G0).applyQuaternion(Q).add(G0);b.batbone.quaternion.premultiply(Q);}
+    for(const o of J){const W=o.ph.clone().add(D);if(Q){W.sub(G0).applyQuaternion(Q).add(G0);o.qh.premultiply(Q);}const ax=W.clone().sub(o.pu),d=Math.max(ax.length(),Math.abs(o.a-o.b)+.02);ax.normalize();const pole=o.pl.clone().sub(o.pu);pole.addScaledVector(ax,-pole.dot(ax));if(pole.lengthSq()<1e-6)pole.set(0,-1,0);pole.normalize();
       const ca=(o.a*o.a+d*d-o.b*o.b)/(2*o.a*d),E=o.pu.clone().addScaledVector(ax,o.a*ca).addScaledVector(pole,o.a*Math.sqrt(Math.max(0,1-ca*ca)));
       const qu=new THREE.Quaternion().setFromUnitVectors(o.pl.clone().sub(o.pu).normalize(),E.clone().sub(o.pu).normalize()).multiply(o.qu),ql=new THREE.Quaternion().setFromUnitVectors(o.ph.clone().sub(o.pl).normalize(),W.clone().sub(E).normalize()).multiply(o.ql);
       o.u.quaternion.copy(o.qc).invert().multiply(qu);o.l.quaternion.copy(qu).invert().multiply(ql);o.h.quaternion.copy(ql).invert().multiply(o.qh);}}
@@ -184,7 +188,7 @@ export class Actor{
     if(!this.undo)this.undo=[];this.undo.push([B,B.position.clone(),B.quaternion.clone()]);
     RM.multiplyMatrices(inv,H.matrixWorld);const hp=GA.copy(G.hand).applyMatrix4(RM),ax=GB.copy(G.handAx).applyMatrix4(RM).sub(hp).normalize(),p=GC.copy(hp);
     RM.multiplyMatrices(inv,B.matrixWorld);const g0=GD.copy(G.bat).applyMatrix4(RM),a0=GE.copy(G.batAx).applyMatrix4(RM).sub(g0).normalize();
-    const along=Math.max(-.112,Math.min(.05,g0.clone().sub(p).dot(a0)));                 // where up the handle this hand holds
+    const along=Math.max(-.115,Math.min(.072,g0.clone().sub(p).dot(a0)));                 // where up the handle this hand holds
     const off=a0.angleTo(ax),turn=new THREE.Quaternion().setFromUnitVectors(a0,ax),k=Math.min(1,Math.max(0,off-.5)/Math.max(off,1e-4));B.quaternion.premultiply(new THREE.Quaternion().slerp(turn,k));ax.copy(a0).applyQuaternion(new THREE.Quaternion().slerp(turn,k));
     const centre=p.addScaledVector(ax,along);B.updateMatrixWorld(true);
     RM.multiplyMatrices(inv,B.matrixWorld);B.position.add(centre.sub(GD.copy(G.bat).applyMatrix4(RM)));}

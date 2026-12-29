@@ -121,3 +121,29 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin:0;align-items
 @media(max-height:560px) and (orientation:landscape){.cols{grid-template-columns:1.35fr 1fr;gap:18px}.bigscore{font-size:46px;margin:4px 0 0}.bigscore small{font-size:24px}.sheet h3{margin:8px 0 4px;font-size:23px}.foot{margin-top:10px}.pl img{max-height:120px;object-fit:contain}}
 @media(max-height:560px) and (orientation:portrait){.menu{width:calc(100vw - 32px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition:none!important}.tag.on,.big b{animation-duration:1.2s!important}}
+/* ---- phones held sideways: compact menus that fit one screen ---- */
+.hint{margin:8px 0 0;color:var(--cream);font-size:13px}
+@media(max-height:560px) and (orientation:landscape){
+.istouch .menu{left:0;top:0;bottom:0;transform:none;width:min(460px,58vw);padding:8px 40px 8px 16px;display:flex;flex-direction:column;justify-content:safe center;overflow:auto;background:linear-gradient(90deg,rgba(28,18,11,.9) 0 80%,rgba(28,18,11,0))}
+.istouch .menu .logo{font-size:clamp(30px,11vh,44px);margin:0 0 12px 4px;padding:0;white-space:nowrap}
+.istouch .menu nav{grid-template-columns:1fr 1fr;gap:6px}.istouch .menu .sign{min-height:clamp(40px,12.5vh,50px);font-size:22px;line-height:.95;padding:5px 10px 2px}
+.istouch .menu .sign small{display:none}.istouch .menu .sign.go{font-size:32px;min-height:clamp(46px,15vh,60px)}.istouch .menu .sign.go small{display:block;font-size:13px}
+.istouch .menu nav [data-a=nets]:nth-child(4){grid-column:1/-1}.istouch .menu .row2 .sign{font-size:19px;min-height:38px}
+.istouch .sheet{width:calc(100vw - 16px);margin:6px auto;padding-bottom:10px}.istouch .sheet .in{padding:8px 12px 0}.istouch .sheet h3{font-size:19px;margin:6px 0 4px}.istouch .sheet h2{font-size:23px}
+.istouch .x{min-height:38px;font-size:20px}
+.istouch .teams{grid-template-columns:repeat(4,1fr);gap:4px}.istouch .tm{min-height:38px;font-size:19px;padding:7px 8px 3px;white-space:nowrap}.istouch .tm i{right:-24px}
+.istouch .grounds{gap:6px}.istouch .grounds button{flex:0 0 128px;padding-bottom:4px}.istouch .grounds img{aspect-ratio:2/1;margin-bottom:3px}.istouch .grounds b{font-size:18px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.istouch .grounds span,.istouch .grounds i{display:none}
+.istouch .opts{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 12px}.istouch .seg{gap:3px}.istouch .seg button{min-height:38px;min-width:34px;font-size:19px;padding:5px 3px 2px}
+.istouch .sheet:not(.toss) .foot{position:sticky;bottom:0;z-index:2;background:var(--cream);margin:6px -12px -10px;padding:6px 12px}.istouch .cta{min-height:44px;font-size:26px;flex:1}.istouch .toss .foot .cta{flex:0 0 auto}
+.istouch .toss{width:min(460px,calc(100vw - 16px))}.istouch .toss p{margin:4px 0}.istouch .coin{width:76px;height:76px;margin:8px auto;font-size:32px}
+.istouch .chal{grid-template-columns:repeat(3,1fr);gap:6px}.istouch .chal button{min-height:0;padding:8px 10px;font-size:13px;line-height:1.3}.istouch .chal b{font-size:21px}.istouch .sheet .in>p{margin:2px 0 8px;font-size:14px}
+.istouch .squad{grid-template-columns:repeat(6,1fr);gap:5px}.istouch .pl b{font-size:17px;padding:5px 6px 0;line-height:1}.istouch .pl span{font-size:11px;padding:0 6px 5px}.istouch .pl img,.istouch .pl .ph{max-height:none;aspect-ratio:1/1;object-fit:cover;object-position:top}.istouch .skill{margin:0 6px 4px}
+.istouch .pick .squad{grid-template-columns:repeat(4,1fr)}.istouch .pick .pl{grid-template-columns:52px 1fr;align-items:center}.istouch .pick .pl img{grid-row:span 2;width:52px}.istouch .pick .skill{display:none}
+.istouch .brk{gap:8px}.istouch .brk .m{margin:4px 0}.istouch .brk .m div{font-size:17px;padding:3px 6px 1px}
+.istouch .flist{display:none}.istouch .fhint{margin:8px 0;font-size:13px;line-height:1.35}.istouch .fps button{font-size:18px;min-height:36px;padding:4px 10px 2px}
+.istouch .top button{height:36px;min-width:40px;font-size:18px;padding:4px 9px 0}
+.istouch .cap{font-size:13px;bottom:6px;padding:4px 10px 3px}.istouch.batting .aimc{bottom:8px}.istouch:has(.run) .cap{display:none}
+}
+@media(max-height:560px) and (orientation:landscape) and (min-width:640px){.istouch .in>.teams{grid-template-columns:repeat(8,1fr)}.istouch .in>.teams .tm{font-size:17px;line-height:.9;white-space:normal;min-height:40px;padding:6px 6px 2px}.istouch .tm i{right:-28px}}
+@media(max-height:560px) and (orientation:landscape){.istouch .cols .pl{max-width:140px!important}}
+@media(max-height:560px){.menu nav [data-a=nets]:nth-child(4){grid-column:1/-1}}

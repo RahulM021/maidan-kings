@@ -3,10 +3,12 @@ import { Match, db } from './match.js';
 import { UI } from './ui.js';
 import { sound } from './audio.js';
 import { team } from './data.js';
-const $=s=>document.querySelector(s), ui=new UI(), g=new Match($('#c'),ui);ui.g=g;window.MK=g;
+const $=s=>document.querySelector(s);
+if(!document.createElement('canvas').getContext('webgl2')){$('#loadmsg').textContent='This browser has 3D graphics switched off. Try Chrome or Safari.';$('#load .bar').hidden=true;throw new Error('no webgl2');}
+const ui=new UI(), g=new Match($('#c'),ui);ui.g=g;window.MK=g;
 Object.assign(g.set,db.get('set',{}));if(g.set.zoom===undefined)g.set.zoom=1;if(!db.get('pic2',0)){g.set.quality=2;db.set('pic2',1);}   // an older version could quietly lower the picture quality
 if(ui.isT&&!db.get('pic3',0)){g.set.quality=1;db.set('pic3',1);}   // phones start on the lighter picture setting
-for(const k of['sound','voice','music','replays'])if(g.set[k]===undefined)g.set[k]=true;
+for(const k of['sound','voice','music','replays','full'])if(g.set[k]===undefined)g.set[k]=true;
 /* loading with real byte progress */
 import { ground } from './grounds.js';
 const first=ground(ui.cfg.ground).id,files={'players.json':7358870,['g_'+first+'.json']:2000000},got={};
@@ -22,7 +24,7 @@ const app=g.app={
   jump(){g.token++;for(const w of g.waiters.splice(0));g.tasks.clear();g.replay=null;g.ts=1;ui.clear();ui.replay(false);(async()=>{const M=g.M,tk=g.token;try{ui.show('hud');await g.fastForward();g.save();while(true){await g.playInnings();if(M.cur===1)break;await g.breakTime();}await g.finish();}catch(e){if(e.constructor.name!=='Abort')console.error(e);}})();},
   quit(){g.paused=false;g.abort();ui.show('menu');app.home();sound.startMusic();},
   toggleCam(){g.set.cam=g.set.cam==='bat'?'bowl':'bat';app.applySettings();if(g.M&&(g.cmode.n==='bat'||g.cmode.n==='bowl')&&g.userBats&&ui.ph==='bat'){if(g.view!==g.set.cam&&g.aimV)g.aimV={x:-g.aimV.x,y:-g.aimV.y};g.view=g.set.cam;g.setCam(g.set.cam,{hand:g.hand},true);}},
-  applySettings(){const {sound:s,voice,music,cam,zoom,replays,quality}=g.set;db.set('set',{sound:s,voice,music,cam,zoom,replays,quality});sound.set('on',s);sound.set('voice',voice);sound.set('music',music);if(music&&!g.M)sound.startMusic();g.resize();},
+  applySettings(){const {sound:s,voice,music,cam,zoom,replays,quality,full}=g.set;db.set('set',{sound:s,voice,music,cam,zoom,replays,quality,full});sound.set('on',s);sound.set('voice',voice);sound.set('music',music);if(music&&!g.M)sound.startMusic();g.resize();},
   challenge(c){const u=ui.cfg.user,o=c.opp===u?'IND':c.opp;g.begin({mode:'chal',chal:c,user:u,first:c.chase?u:o,second:c.chase?o:u,diff:ui.cfg.diff,time:c.time,ground:c.ground,overs:20});},
   nets(){const u=ui.cfg.user,o=ui.cfg.opp===u?'AUS':ui.cfg.opp;g.begin({mode:'nets',user:u,first:u,second:o,diff:ui.cfg.diff,time:ui.cfg.time,ground:ui.cfg.ground,overs:999});} };
 /* keyboard. Arrows choose the shot direction; A and D move the batter. The two never touch each other. */
@@ -56,8 +58,15 @@ for(const n of['gesturestart','dblclick'])document.addEventListener(n,e=>e.preve
 /* full screen, where the phone and the page allow it */
 let D=document;try{if(parent!==window&&parent.document.getElementById('game'))D=parent.document;}catch{}   // inside our own landscape frame, the outer page goes full screen
 const root=D.documentElement;app.canFull=!!(D.fullscreenEnabled&&root.requestFullscreen);
-app.full=async()=>{try{if(D.fullscreenElement){await D.exitFullscreen();return;}await root.requestFullscreen({navigationUI:'hide'});await D.defaultView.screen.orientation?.lock?.('landscape');}catch{}};
+const enter=async()=>{try{await root.requestFullscreen({navigationUI:'hide'});await D.defaultView.screen.orientation?.lock?.('landscape');}catch{}};
+app.isFull=()=>!!D.fullscreenElement;
+app.full=async()=>{if(D.fullscreenElement){try{await D.exitFullscreen();}catch{}}else await enter();};
 addEventListener('click',e=>{if(e.target.closest?.('[data-full]'))app.full();});
+// the first tap goes full screen. If you leave it, we stay out until you next start a match.
+let wantFull=true;D.addEventListener('fullscreenchange',()=>{if(!D.fullscreenElement)wantFull=false;});
+const autoFull=e=>{if(!ui.isT||!app.canFull||g.set.full===false)return;const t=e.target.closest?e.target:null;if(t?.closest('[data-full]')||t?.closest('[data-k=full]'))return;
+  if(t?.closest('[data-a=go],[data-a=nets],[data-a=resume],[data-a=again],[data-b],[data-c]'))wantFull=true;if(wantFull&&!D.fullscreenElement)enter();};
+addEventListener('click',autoFull,true);cv.addEventListener('touchend',autoFull,{passive:true});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 /* touch stick and buttons */
 const st=$('#stick'),kn=st.firstElementChild;let sid=null;const mv=e=>{const r=st.getBoundingClientRect(),m=r.width/2;let x=(e.clientX-r.left-m)/m,y=(e.clientY-r.top-m)/m;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}kn.style.transform=`translate(${x*40}px,${y*40}px)`;g.input.x=Math.abs(x)<.2?0:x;g.input.y=Math.abs(y)<.2?0:-y;if(ui.ph==='bat')g.aimV=Math.hypot(x,y)<.32?null:{x,y:-y};};

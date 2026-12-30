@@ -16,7 +16,7 @@ export class Game{
     this.ui=ui;this.canvas=canvas;const r=this.r=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
     r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.toneMapping=THREE.ACESFilmicToneMapping;
     this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(35,1,.1,1600);this.world=new World(this.scene,r);
-    this.t=0;this.ts=1;this.waiters=[];this.tasks=new Set();this.paused=false;this.actors=[];this.keys={};this.set={cam:'bowl',quality:2};this.look=v3(0,1,0);this.cmode={n:'menu'};this.cp=v3(0,8,40);this.rec=[];this.recT=0;this.input={x:0,y:0};this.aimV=null;this.move=0;this.view='bowl';this.presses=[];this.token=0;
+    this.t=0;this.ts=1;this.waiters=[];this.tasks=new Set();this.paused=false;this.actors=[];this.keys={};this.set={cam:'bowl',quality:2};this.look=v3(0,1,0);this.cmode={n:'menu'};this.cp=v3(0,8,40);this.rec=[];this.recT=0;this.fineT=0;this.input={x:0,y:0};this.aimV=null;this.move=0;this.view='bowl';this.presses=[];this.token=0;
   }
   async init(progress,groundId){
     await Promise.all([this.world.load(progress,groundId),loadPlayers(progress)]);
@@ -48,13 +48,10 @@ export class Game{
   /* ------------ clock ------------ */
   wait(s){return this.until(()=>false,s);}
   until(f,max=1e9){const tk=this.token,end=this.t+max;return new Promise((ok,no)=>this.waiters.push({f,end,ok,no,tk}));}
-  abort(){this.token++;if(this.sideM)this.sideM.visible=false;for(const w of this.waiters.splice(0))w.no(new Abort());this.tasks.clear();this.presses.length=0;this.replay=null;this.ts=1;this.slo=null;}
+  abort(){this.token++;if(this.sideM)this.sideM.visible=false;for(const w of this.waiters.splice(0))w.no(new Abort());this.tasks.clear();this.presses.length=0;this.replay=null;this.ts=1;}
   press(k){if(!this.paused)this.presses.push(k);}
   took(...ks){const i=this.presses.findIndex(k=>ks.includes(k));if(i<0)return null;const k=this.presses[i];this.presses.length=0;return k;}
-  /** slow motion round the hit: k = speed, d = real seconds, easing back to normal over the last third */
-  slow(k,d){this.slo={k,d,t:0};}
   update(real){
-    if(this.slo&&!this.paused&&!this.replay){const s=this.slo;s.t+=Math.min(real,.05);const u=s.t/s.d;this.ts=u>=1?1:u<.66?s.k:lerp(s.k,1,(u-.66)/.34);if(u>=1)this.slo=null;}
     const dt=this.paused?0:Math.min(real,.05)*this.ts;this.world.tick(this.paused?0:Math.min(real,.05));
     if(dt>0){this.t+=dt;
       if(this.replay)this.stepReplay(dt);
@@ -95,12 +92,12 @@ export class Game{
   stumpsTick(dt){for(const w of this.wk)if(w.broken)for(const m of w.o){const v=m.vel;if(!v)continue;v.y-=9.8*dt;m.position.x+=v.x*dt;m.position.y+=v.y*dt;m.position.z+=v.z*dt;m.rotation.x+=v.rx*dt;m.rotation.z+=v.rz*dt;if(m.position.y<.02){m.position.y=.02;if(Math.abs(v.y)>1){v.y*=-.3;v.x*=.5;v.z*=.5;v.rx*=.4;v.rz*=.4;}else{m.vel=null;if(w.o.indexOf(m)<3)m.rotation.x=Math.PI/2*Math.sign(m.rotation.x||1);}}}}
   burst(p,n,cols,sp=2,up=2,life=.7,g=6){for(let i=0;i<n;i++){if(this.pp.length>=this.pn)this.pp.shift();const a=rnd(6.28),s=rnd(.3,1)*sp;this.pp.push({x:p.x,y:p.y,z:p.z,vx:Math.cos(a)*s,vy:rnd(.3,1)*up,vz:Math.sin(a)*s,l:life*rnd(.6,1.2),m:life,g,r:rnd(6),c:new THREE.Color(S.pick(cols)),sc:g<3?1:.45});}}
   /** a flash and sparks where bat meets ball: bigger and hotter the harder it is hit */
-  impact(p,pw){const c=new THREE.Color().setHSL(lerp(.15,.03,pw),1,lerp(.86,.60,pw)),m=this.flash;m.position.copy(p);m.userData={l:.034,m:.034,s:.28+.62*pw};m.material.color.copy(c);m.material.rotation=rnd(6.28);
+  impact(p,pw){const c=new THREE.Color().setHSL(lerp(.15,.03,pw),1,lerp(.86,.60,pw)),m=this.flash;m.position.copy(p);m.userData={l:.06,m:.06,s:.28+.62*pw};m.material.color.copy(c);m.material.rotation=rnd(6.28);
     this.streak.material.uniforms.c.value.copy(c);this.trail.material.uniforms.c.value.set('#fff4c8').lerp(c,clamp(pw*1.4-.35,0,1));if(pw>.3)this.burst(p,Math.round(6+16*pw),['#fff6c8','#ffd21f',pw>.75?'#ff6a1f':'#ffe9a0'],1.5+3*pw,1.5+2*pw,.3);}
   confetti(n=160,at){const c=at||this.cam.position.clone().add(this.cam.getWorldDirection(v3()).multiplyScalar(9)).setY(6);for(let i=0;i<n;i++)this.burst(v3(c.x+rnd(-7,7),c.y+rnd(-1,4),c.z+rnd(-5,5)),1,[this.M?.uc||'#ff7a1a','#ffffff','#ffc21a','#e2341d'],.8,.4,4.5,1.1);}
   fxTick(dt){{const m=this.flash,u=m.userData;if(u.l>0){u.l-=dt;const k=clamp(u.l/u.m,0,1);m.visible=k>0;m.scale.setScalar(u.s*(1.25-.5*k));m.material.opacity=k;}else m.visible=false;}const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler();let i=0;this.pp=this.pp.filter(p=>(p.l-=dt)>0);for(const p of this.pp){p.vy-=p.g*dt;if(p.g<3)p.vy=Math.max(p.vy,-1.3);p.x+=p.vx*dt;p.y=Math.max(.02,p.y+p.vy*dt);p.z+=p.vz*dt;E.set(p.r+p.l*5,p.l*7,p.r);Q.setFromEuler(E);const s=p.sc*Math.min(1,p.l/p.m*3);M.compose(v3(p.x,p.y,p.z),Q,v3(s,s,s));this.pm.setMatrixAt(i,M);this.pm.setColorAt(i,p.c);i++;}this.pm.count=i;this.pm.instanceMatrix.needsUpdate=true;if(this.pm.instanceColor)this.pm.instanceColor.needsUpdate=true;}
   /* ------------ replay ------------ */
-  record(dt){this.recT+=dt;if(this.recT<(this.slo?1/90:1/30))return;this.recT=0;this.rec.push({t:this.t,a:this.actors.map(a=>a.snap()),b:this.ball.toArray(),s:this.wk.map(w=>w.o.map(m=>[m.position.x,m.position.y,m.position.z,m.rotation.x,m.rotation.z]))});if(this.rec.length>520)this.rec.shift();}
+  record(dt){this.recT+=dt;if(this.recT<(this.t<this.fineT?1/90:1/30))return;this.recT=0;this.rec.push({t:this.t,a:this.actors.map(a=>a.snap()),b:this.ball.toArray(),s:this.wk.map(w=>w.o.map(m=>[m.position.x,m.position.y,m.position.z,m.rotation.x,m.rotation.z]))});if(this.rec.length>520)this.rec.shift();}
   async playReplay(from,to,cams,speed=.45){
     const R=this.rec.filter(f=>f.t>=from&&f.t<=to);if(R.length<8||R[0].a.length!==this.actors.length)return;const keep=this.actors.map(a=>a.snap()),kb=this.ball.clone(),ks=this.wk.map(w=>w.o.map(m=>[m.position.clone(),m.rotation.clone()])),kc=this.cmode;
     this.ui.wipe();this.ui.replay(true);await this.wait(.18);this.presses.length=0;const tr=this.trailOn;this.trailOn=true;
@@ -156,7 +153,7 @@ export class Game{
     this.kp.at(-hand*(spin?.12:.55),-STUMP-(spin?1.75:8.9),0).play('f_ready',{fade:0,t:1});
     this.ump.at(0,STUMP+1.9,Math.PI).play('u_idle',{fade:0});this.ump2.at(hand*15,-8.9,-hand*Math.PI/2).play('u_idle',{fade:0});
     this.refield();
-    for(const a of this.actors){a.root.visible=true;a.y=0;a.speed=1;a.tick(0);}this.hold=bow;this.ball.copy(bow.hand());this.ts=1;this.slo=null;this.power=0;
+    for(const a of this.actors){a.root.visible=true;a.y=0;a.speed=1;a.tick(0);}this.hold=bow;this.ball.copy(bow.hand());this.ts=1;this.power=0;
   }
   placeBowler(){const I=this.I,bow=this.bw,spin=S.isSpin(bow.p),side=this.side=(bow.p.lh?1:-1)*(I.round?-1:1);bow.at(side*(spin?.64:.80),this.runZ+this.runD,Math.PI).play('f_idle',{fade:0});this.sB.at(-side*1.25,8.45,Math.PI);this.ump.at(side*(I.round?.0:.0),STUMP+1.9,Math.PI);}
   refield(){const I=this.I;if(!this.bw)return;const set=S.fieldPos(S.setOf(I),this.hand),oth=this.F.filter(a=>a!==this.bw&&a!==this.kp);oth.forEach((a,i)=>{const h=set[i];a.pos=h.n;a.at(h.x,h.z).face(0,-9).play(i%2?'f_hips':'f_idle',{fade:0,t:rnd(2)});});}
@@ -208,12 +205,12 @@ export class Game{
       const nat=S.naturalTheta[shot]??0,to=res.hit&&!res.edge?res.th:th??nat,off=shot==='defend'||shot==='backdef'?0:clamp(((to-nat+540)%360)-180,-34,34)*.62,ry=-hand*off*Math.PI/180,cs=Math.cos(ry),sn=Math.sin(ry);
       const sx=m.sweet?m.sweet[0]*a.flip*h:0,sz=m.sweet?m.sweet[2]*h:0,wx=sx*cs+sz*sn,wz=-sx*sn+sz*cs,meet=res.hit&&m.sweet;
       if(meet)sw.tc=clamp(D.tAt(a.z+wz),tp+.07,Math.max(tp+.07,latest));
-      const T=res.hit?sw.tc-tp:S.SWING,sp=clamp(S.SWING/T,.3,2.6);let q=0;const p=D.pos(sw.tc),x0=a.x,z0=a.z;let dx=0,dz=0;a.lift=null;
+      const T=res.hit?sw.tc-tp:S.SWING,sp=clamp(S.SWING/T,1.15,2.6),wait=Math.max(0,T-S.SWING/sp),pace=shot==='defend'||shot==='backdef'?1.1:1.2+.25*(res.power||0);let q=0;const p=D.pos(sw.tc),x0=a.x,z0=a.z;let dx=0,dz=0;a.lift=null;
       if(meet){const X=p.x-(a.x+wx),Y=p.y-m.sweet[1]*h,Z=p.z-(a.z+wz);dx=clamp(X,-.55,.55);const az=clamp(Z,-.10,.10);dz=clamp(Z-az,-.9,.4);const lx=clamp(X-dx,-.25,.25);
         [dx,dz,a.lift]=this.connect(a,c,m.contact,p,ry,dx,dz,{n:c,x:lx*cs-az*sn,y:Y<0?clamp(Y,-.32,0):0,z:lx*sn+az*cs});}
-      a.play(c,{t:S.LEAD,fade:clamp(T*.6,.07,.12),speed:sp});
-      sw.x=x0+dx;sw.z=z0+dz;sw.ry=ry;this.power=res.hit?res.power:0;this.slow(.72,1.2);
-      this.tasks.add(dt=>{if(a.cur.n!==c)return false;q+=dt;const e=ease(clamp(q/T,0,1));a.x=x0+dx*e;a.z=z0+dz*e;a.ry=ry*e;if(q>T){a.speed+=(1-a.speed)*(1-Math.exp(-dt*9));}return q<T+.7;});this.swoosh={a,t:0};};
+      a.play(c,{t:S.LEAD,fade:clamp(T*.6,.07,.12),speed:wait?1e-4:sp});   // pressed early: the bat waits up high, then always comes down at full speed
+      sw.x=x0+dx;sw.z=z0+dz;sw.ry=ry;this.power=res.hit?res.power:0;this.fineT=this.t+1;
+      this.tasks.add(dt=>{if(a.cur.n!==c)return false;q+=dt;if(q>wait&&a.speed<.01){a.cur.t=S.LEAD+Math.max(0,q-wait-dt)*sp;a.speed=sp;}const e=ease(clamp(q/T,0,1));a.x=x0+dx*e;a.z=z0+dz*e;a.ry=ry*e;if(q>T)a.speed=a.cur.t<.66?pace:1;return q<T+.7;});this.swoosh={a,t:0};};
     let ai=null;if(!this.userBats){const fl=this.F.filter(a=>a!==this.kp&&a!==bow);ai=S.aiBat({D,bat:this.sA.p,hand,rootX:this.rootX,aggr:this.aggr(),settled:st,skill:df.ai,fielders:fl,read:M.lastType===D.type.id&&M.prevType===D.type.id?1:0});ai.tp=clamp(D.tBat-S.SWING+ai.e,.05,D.tBat+.1);}
     M.prevType=M.lastType;M.lastType=D.type.id;
     const wantT=D.tBat-S.SWING,stepT=Math.max(.10,D.tBat-.60);let stepped=false;
@@ -237,7 +234,6 @@ export class Game{
   /** ball beat the bat */
   async goThrough(res,D,t0,sw){
     const hand=this.hand,m=S.missed({D,shot:sw?sw.shot:'none',hand,rootX:this.rootX,res}),bow=this.bw,M=this.M;
-    this.slow(.85,.25);
     const fly=until=>this.until(()=>{const u=this.t-t0;D.pos(u,this.ball);return u>=until;});
     if(m.pad){await fly(D.tAt(-8.72));sound.thud(.55);const s=this.ball.clone();let q=0;this.tasks.add(dt=>{q+=dt;this.ball.set(s.x+q*.7*hand,Math.max(.036,s.y-3.5*q*q),s.z+q*1.6*Math.exp(-q));return q<1.6;});
       if(m.appeal){sound.roar(.45);bow.play('c_appeal',{fade:.15});this.near(5).forEach(a=>{a.face(0,12);a.play('c_appeal',{fade:.2});});this.ui.note('Howzat?');await this.wait(.7);this.setCam('close',{a:this.ump,d:3.0,off:.2},true);await this.wait(1.1);
@@ -256,7 +252,6 @@ export class Game{
   async inPlay(res,D,tHit=D.tBat){
     const M=this.M,I=this.I,sA=this.sA,sB=this.sB,hand=this.hand,p0=D.pos(tHit);if(!res.rung)(sound.bat(res.q,res.edge),this.userBats&&navigator.vibrate?.(res.q>.8?28:14));this.ball.set(p0.x,p0.y,p0.z);
     const pw=res.power||0,soft=res.edge||pw<.3;this.impact(this.ball,res.edge?.12:pw);if(!soft&&res.q>.6)this.shake=.10+.16*pw;
-    this.slow(soft?.62:lerp(.46,.27,pw),soft?.22:lerp(.42,.72,pw));
     const F=S.flight([p0.x,Math.max(.05,p0.y),p0.z],res.vel),men=this.F.map(a=>({x:a.x,z:a.z,skill:a.p.fld,keeper:a===this.kp,a})),easy=this.userBats?[.80,.94,1.03][M.diff]:[1.05,1,.97][M.diff];
     men.forEach(m=>{if(m.a===this.bw){m.skill-=22;m.slow=true;}});const pl=S.planField(F,men,{diff:easy}),t0=Math.max(this.t-.05,Math.min(this.t,this.tRel+tHit)),tEv=t0;let u=0;   // the hit starts at the exact instant the bat met the ball, not a frame later
     const vel=res.vel,sp=hyp(vel[0],vel[2])||1,dx=vel[0]/sp,dz=vel[2]/sp;

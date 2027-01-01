@@ -48,7 +48,13 @@ function paint(o,{pri,acc,skin},flat){const c=o.color,r=new Float32Array(o.n*3);
     if(q){x=q.r*s;y=q.g*s;z=q.b*s;}r[i*3]=x;r[i*3+1]=y;r[i*3+2]=z;}
   o.rgb=r;return o;}
 // white gloves with the finger rolls in the team's second colour: each hand reads as a hand, even far away
-function rolls(o,acc){const c=o.rgb;for(let i=0;i<c.length;i+=3)if(Math.abs(c[i]-.95)<.03&&Math.abs(c[i+1]-.95)<.03&&Math.abs(c[i+2]-.93)<.03){c[i]=acc.r;c[i+1]=acc.g;c[i+2]=acc.b;}return o;}
+function rolls(o,acc){const c=o.rgb,n=o.n,P=o.position;
+  if(!rolls.m||rolls.m.length!==n){ // the padding sits just under the surface of the glove, so the skin over it takes the colour too (worked out once)
+    const m=rolls.m=new Uint8Array(n),mid=[],on=[],near=(i,L,r)=>L.some(k=>(P[i*3]-P[k*3])**2+(P[i*3+1]-P[k*3+1])**2+(P[i*3+2]-P[k*3+2])**2<r*r),is=(i,a,b,d,e)=>Math.abs(c[i*3]-a)<e&&Math.abs(c[i*3+1]-b)<e&&Math.abs(c[i*3+2]-d)<e;
+    for(let i=0;i<n;i++)if(is(i,acc.r*.92,acc.g*.92,acc.b*.92,.02))mid.push(i);
+    for(let i=0;i<n;i++)if(is(i,.95,.95,.93,.03)&&near(i,mid,.019))on.push(i);
+    on.push(...mid);for(const i of on)m[i]=1;for(let i=0;i<n;i++)if(!m[i]&&is(i,.80,.80,.785,.03)&&near(i,on,.0085))m[i]=1;}
+  for(let i=0;i<n;i++)if(rolls.m[i]){c[i*3]=acc.r;c[i*3+1]=acc.g;c[i*3+2]=acc.b;}return o;}
 /* ------------ textures ------------ */
 function faceTexture(k,size=512){
   const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d'),I=x.createImageData(size,size),d=I.data,A=store.fa.data,B=store.fb.data,C=store.fc.data,W=store.fa.width,s=W/size;
@@ -66,8 +72,9 @@ function faceTexture(k,size=512){
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=4;return t;
 }
 const kitCache={};
-export function kitTexture(team,flip=false){                  // atlas: shirt front/back on top, trousers below
-  const ck=team.id+(flip?'L':'');if(kitCache[ck])return kitCache[ck];
+const CREAM='#f4f1e7';
+export function kitTexture(team,flip=false,white=false){                  // atlas: shirt front/back on top, trousers below
+  const ck=team.id+(flip?'L':'')+(white?'W':'');if(kitCache[ck])return kitCache[ck];if(white)team={...team,pri:CREAM,acc:team.pri,trim:team.acc,style:'plain'};   // Test whites: cream cloth, team colours only in the trim
   const S=1024,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),{pri,acc,trim}=team;x.fillStyle=pri;x.fillRect(0,0,S,S);
   const X=(m,b)=>(m+.5)*.5*S+(b?S/2:0), Y=z=>S-(.69+(z-.9)*.5)*S, m=.5*S;       // metres -> atlas
   for(const b of[0,1]){const f=b?-1:1;x.save();x.beginPath();x.rect(b*S/2,0,S/2,.31*S);x.clip();
@@ -75,21 +82,21 @@ export function kitTexture(team,flip=false){                  // atlas: shirt fr
     if(team.style==='panel'){x.fillStyle=acc;for(const s of[-1,1]){x.beginPath();x.moveTo(X(s*.20,b),Y(1.5));x.lineTo(X(s*.115,b),Y(1.3));x.lineTo(X(s*.115,b),Y(.9));x.lineTo(X(s*.24,b),Y(.9));x.closePath();x.fill();}x.fillStyle=trim;for(const s of[-1,1])x.fillRect(X(s*.105,b)-4,Y(1.30),7,m*.42);}
     if(team.style==='chevron'){x.fillStyle=acc;x.beginPath();x.moveTo(X(-.25,b),Y(1.36));x.lineTo(X(0,b),Y(1.22));x.lineTo(X(.25,b),Y(1.36));x.lineTo(X(.25,b),Y(1.28));x.lineTo(X(0,b),Y(1.14));x.lineTo(X(-.25,b),Y(1.28));x.closePath();x.fill();x.strokeStyle=trim;x.lineWidth=6;x.beginPath();x.moveTo(X(-.25,b),Y(1.255));x.lineTo(X(0,b),Y(1.115));x.lineTo(X(.25,b),Y(1.255));x.stroke();}
     // sleeve cuffs
-    x.strokeStyle=acc;x.lineWidth=15;for(const s of[-1,1]){x.beginPath();x.moveTo(X(s*.26,b),Y(1.225));x.lineTo(X(s*.42,b),Y(1.40));x.stroke();}
-    if(!b){x.fillStyle=team.style==='sash'?'#fff':trim;x.font='700 27px Teko, Impact, sans-serif';x.textAlign='center';x.save();x.translate(X(0,0),Y(team.style==='chevron'?1.05:1.175));if(flip)x.scale(-1,1);x.fillText(team.name.toUpperCase(),0,0);x.restore();
+    x.strokeStyle=acc;x.lineWidth=white?7:15;for(const s of[-1,1]){x.beginPath();x.moveTo(X(s*.26,b),Y(1.225));x.lineTo(X(s*.42,b),Y(1.40));x.stroke();}
+    if(!b){x.fillStyle=white?acc:team.style==='sash'?'#fff':trim;x.font=(white?'600 21px':'700 27px')+' Teko, Impact, sans-serif';x.textAlign='center';x.save();x.translate(X(0,0),Y(team.style==='chevron'?1.05:1.175));if(flip)x.scale(-1,1);x.fillText(team.name.toUpperCase(),0,0);x.restore();
       x.fillStyle=trim;x.beginPath();x.arc(X(.10,0),Y(1.37),11,0,7);x.fill();x.fillStyle=acc;x.beginPath();x.moveTo(X(.10,0),Y(1.37)-7);x.lineTo(X(.10,0)+6,Y(1.37)+5);x.lineTo(X(.10,0)-6,Y(1.37)+5);x.fill();
       x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=1.5;x.beginPath();x.moveTo(X(0,0),Y(1.46));x.lineTo(X(0,0),Y(1.33));x.stroke();x.fillStyle='#fff';for(const z of[1.43,1.39,1.35]){x.beginPath();x.arc(X(0,0),Y(z),2.2,0,7);x.fill();}}
     x.restore();}
   // trousers: side stripe on the outer edges, waistband
   const TX=(m_,b)=>((m_+.32)*.5+(b?.34:0))*S,TY=z=>S-(.14+z*.5)*S;
-  for(const b of[0,1])for(const s of[-1,1]){x.strokeStyle=acc;x.lineWidth=15;x.beginPath();x.moveTo(TX(s*.195,b),TY(1.0));x.lineTo(TX(s*.285,b),TY(.04));x.stroke();x.strokeStyle=trim;x.lineWidth=4;x.beginPath();x.moveTo(TX(s*.172,b),TY(1.0));x.lineTo(TX(s*.262,b),TY(.04));x.stroke();}
+  for(const b of[0,1])for(const s of[-1,1]){x.strokeStyle=acc;x.lineWidth=white?3:15;x.beginPath();x.moveTo(TX(s*.195,b),TY(1.0));x.lineTo(TX(s*.285,b),TY(.04));x.stroke();x.strokeStyle=white?'rgba(0,0,0,0)':trim;x.lineWidth=4;x.beginPath();x.moveTo(TX(s*.172,b),TY(1.0));x.lineTo(TX(s*.262,b),TY(.04));x.stroke();}
   x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,TY(1.035),.68*S,TY(1.0)-TY(1.035));
   x.lineWidth=2;for(let i=-S;i<S;i+=13){x.strokeStyle=i%26?'rgba(255,255,255,.045)':'rgba(0,0,0,.055)';x.beginPath();x.moveTo(i,0);x.lineTo(i+S*.55,S);x.stroke();x.beginPath();x.moveTo(i+S*.55,0);x.lineTo(i,S);x.stroke();}
   x.globalCompositeOperation='multiply';x.globalAlpha=.58;x.drawImage(store.ao,0,0,S,S);x.globalAlpha=1;x.globalCompositeOperation='source-over';
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;return kitCache[ck]=t;
 }
-function nameTexture(p,team){const c=document.createElement('canvas');c.width=256;c.height=304;const x=c.getContext('2d');x.textAlign='center';const l=p.n.split(' ').slice(1).join(' ').toUpperCase();
-  const dark=lin(team.pri).getHSL({}).l>.55;x.fillStyle=dark?'#10131c':'#ffffff';let f=62;x.font=`600 ${f}px Teko, Impact, sans-serif`;while(x.measureText(l).width>238&&f>30){f-=3;x.font=`600 ${f}px Teko, Impact, sans-serif`;}x.fillText(l,128,62);x.font='700 210px Teko, Impact, sans-serif';x.fillText(p.no,128,222);
+function nameTexture(p,team,white){const c=document.createElement('canvas');c.width=256;c.height=304;const x=c.getContext('2d');x.textAlign='center';const l=p.n.split(' ').slice(1).join(' ').toUpperCase();
+  const dark=lin(team.pri).getHSL({}).l>.55;x.fillStyle=white?(/^#(f|8)/.test(team.pri)?'#22303a':team.pri):dark?'#10131c':'#ffffff';let f=62;x.font=`600 ${f}px Teko, Impact, sans-serif`;while(x.measureText(l).width>238&&f>30){f-=3;x.font=`600 ${f}px Teko, Impact, sans-serif`;}x.fillText(l,128,62);x.font='700 210px Teko, Impact, sans-serif';x.fillText(p.no,128,222);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;return t;}
 let batTex;function batTexture(){if(batTex)return batTex;const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#d9b07a';x.fillRect(0,0,512,512);
   for(let i=0;i<150;i++){x.strokeStyle=`rgba(${120+Math.random()*50|0},${75+Math.random()*30|0},30,${.10+Math.random()*.18})`;x.lineWidth=1+Math.random()*2;const a=Math.random()*512;x.beginPath();x.moveTo(a,0);x.lineTo(a+Math.random()*8-4,512);x.stroke();}
@@ -123,17 +130,18 @@ export class Actor{
     this.body.scale.setScalar(player.ht||1);this.play('f_idle',{fade:0});
   }
   build(opt){
+    const wh=!!store.white&&!this.gear.umpire;this.kk=this.team.id+(wh?'W':'');this.wh=wh;
     const k=this.p.look,g=this.gear,team=this.team,w={...k.m},c={pri:lin(g.umpire?'#f4f2ea':team.pri),acc:lin(g.umpire?'#1c2230':team.acc),skin:lin(css(k.tone)).multiplyScalar(.93)};
     const hat=g.helmet||g.cap||g.hat;if(hat&&k.hair!=='patka')w.capped=1;if(g.pads)w.padded=1;
     if(k.hair==='patka'&&g.helmet)w.capped=1;
     this.level={};this.make=lo=>{ // build one detail level; the far one uses the light meshes from Blender
       const q=n=>lo&&store.parts[n+'_lo']?n+'_lo':n,vc=[],P=n=>paint(morphed(q(n),w),c),out=[],add=(geo,mat)=>{const m=this.add(geo,mat);out.push(m);return m;};
-      vc.push(P(g.gloves?'arms_grip':'arms'),P('shoes'),P('collar'));
+      vc.push(P(g.gloves?'arms_grip':'arms'),P('shoes'),paint(morphed(q('collar'),w),wh?{...c,pri:lin(CREAM)}:c));
       if(g.pads)vc.push(P('pads'));if(g.gloves)vc.push(rolls(P('gloves_bat'),c.acc),P('armguard'));if(g.keep)vc.push(P('gloves_keep'));
       if(g.helmet)vc.push(P('helmet'));else if(g.hat)vc.push(P('sunhat'));else if(g.cap&&k.hair!=='patka')vc.push(P('cap'));
       if(k.hair==='patka'&&!g.helmet)vc.push(paint(morphed(q('patka'),w),c,c.pri.clone().multiplyScalar(.85)));
       add(merge(vc),once('vc',()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.58})));
-      const kt=g.umpire?'ump':team.id,km=once('kit'+kt,()=>{const m=new THREE.MeshStandardMaterial({roughness:.78,normalMap:store.kitN,normalScale:new THREE.Vector2(1.1,1.1)});m.map=g.umpire?umpKit():kitTexture(team);return m;});
+      const kt=g.umpire?'ump':this.kk,km=once('kit'+kt,()=>{const m=new THREE.MeshStandardMaterial({roughness:.78,normalMap:store.kitN,normalScale:new THREE.Vector2(1.1,1.1)});m.map=g.umpire?umpKit():kitTexture(team,false,wh);return m;});
       const kit=add(merge([morphed(q('kit_shirt'),w),morphed(q('kit_trousers'),w)]),km);if(!g.umpire){(this.kitMeshes=this.kitMeshes||[]).push(kit);if(this.flip<0)kit.material=this.leftKit();}
       const eyes=morphed('eyes',w),eu=new Float32Array(eyes.uv.length);for(let i=0;i<eyes.n;i++){eu[i*2]=.875+eyes.uv[i*2]*.125;eu[i*2+1]=(1-eyes.uv[i*2+1])*.125;}eyes.uv=eu;
       const id=this.p.n+(opt.hi?'H':'');if(!headCache.has(id))headCache.set(id,new THREE.MeshStandardMaterial({map:faceTexture(k,opt.hi?1024:512),roughness:.56}));
@@ -143,14 +151,14 @@ export class Actor{
       if(g.bat)this.bat=add(store.parts.bat.geometry,once('bat',()=>new THREE.MeshStandardMaterial({map:batTexture(),roughness:.42})));
       this.level[lo?'lo':'hi']=out;return out;};
     this.fine=!!(g.bat||opt.hi);this.make(!this.fine);
-    if(!g.umpire){if(!decalCache.has(this.p.n))decalCache.set(this.p.n,new THREE.MeshStandardMaterial({map:nameTexture(this.p,team),transparent:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2}));this.decal=this.add(merge([morphed('decal',w)]),decalCache.get(this.p.n));this.decal.castShadow=false;}
+    if(!g.umpire){const dk=this.p.n+(wh?'W':'');if(!decalCache.has(dk))decalCache.set(dk,new THREE.MeshStandardMaterial({map:nameTexture(this.p,team,wh),transparent:true,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2}));this.decal=this.add(merge([morphed('decal',w)]),decalCache.get(dk));this.decal.castShadow=false;}
   }
   add(geo,mat){const m=new THREE.SkinnedMesh(geo,mat);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;this.body.add(m);m.bind(this.skeleton,store.bind);return m;}
-  leftKit(){return once('kitL'+this.team.id,()=>{const m=MAT['kit'+this.team.id].clone();m.map=kitTexture(this.team,true);return m;});}
+  leftKit(){return once('kitL'+this.kk,()=>{const m=MAT['kit'+this.kk].clone();m.map=kitTexture(this.team,true,this.wh);return m;});}
   detail(hi){if(this.fine===hi||this.gear.bat)return;const k=hi?'hi':'lo';if(!this.level[k])this.make(!hi);for(const m of this.level.hi||[])m.visible=hi;for(const m of this.level.lo||[])m.visible=!hi;this.fine=hi;}
   setHand(left){ // left-handers are mirrored; un-mirror the shirt lettering
     const s=left?-1:1;if(s===this.flip)return;this.flip=s;const h=this.p.ht||1;this.body.scale.set(h*s,h,h);
-    for(const m of this.kitMeshes||[])m.material=s<0?this.leftKit():MAT['kit'+this.team.id];
+    for(const m of this.kitMeshes||[])m.material=s<0?this.leftKit():MAT['kit'+this.kk];
     if(this.decal){const u=this.decal.geometry.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,1-u.getX(i));u.needsUpdate=true;}}
   play(n,{fade=.15,speed=1,t=0,force=false}={}){
     if(!store.clips[n])return this;if(this.cur&&this.cur.n===n&&!force){this.speed=speed;return this;}
@@ -167,7 +175,7 @@ export class Actor{
     const a=this.action(this.cur.n);a.time=this.cur.t;a.setEffectiveWeight(this.prev&&this.prev.n!==this.cur.n?w:1);this.mixer.update(0);
     if(this.lift&&this.lift.n===this.cur.n)this.reach();
     const hs=this.gear.bat?.92:this.gear.keep?1.1:1.18;this.by.hand_l.scale.setScalar(hs);this.by.hand_r.scale.setScalar(hs);
-    if(this.bat)this.gripBat();
+    if(this.bat){this.gripBat();if(!this.noTuck)this.tuck(w);}
     this.sleeves();
     const pel=this.by.pelvis;if(this.prev&&this.prev.shift){pel.position.x-=this.prev.shift[0]*(1-w);pel.position.z-=this.prev.shift[1]*(1-w);}
     this.root.position.set(this.x,this.y,this.z);this.root.rotation.y=this.ry;}
@@ -192,6 +200,20 @@ export class Actor{
     const off=a0.angleTo(ax),turn=new THREE.Quaternion().setFromUnitVectors(a0,ax),k=Math.min(1,Math.max(0,off-.5)/Math.max(off,1e-4));B.quaternion.premultiply(new THREE.Quaternion().slerp(turn,k));ax.copy(a0).applyQuaternion(new THREE.Quaternion().slerp(turn,k));
     const centre=p.addScaledVector(ax,along);B.updateMatrixWorld(true);
     RM.multiplyMatrices(inv,B.matrixWorld);B.position.add(centre.sub(GD.copy(G.bat).applyMatrix4(RM)));}
+  /** Keep the arms clear of each other. meta.arm holds, for 30 frames a second, how far each hand turns round the handle and each elbow
+   *  swings out (right turn, right swing, left turn, left swing), worked out beforehand so that no hand passes through the other arm. */
+  armAt(c,i){const A=c&&c.meta.arm;if(!A)return 0;const n=A.length/4,f=Math.min(n-1,Math.max(0,c.t*(c.meta.af||30))),k=Math.floor(f),u=f-k,a=A[k*4+i],b=A[Math.min(n-1,k+1)*4+i];return (a+(b-a)*u)/100;}
+  armPose(){const b=this.by,rig=b.batbone.parent,G=grip();rig.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(rig.matrixWorld).invert(),M=new THREE.Matrix4(),sc=new THREE.Vector3(),rel=(o,p,q)=>M.multiplyMatrices(inv,o.matrixWorld).decompose(p,q,sc);
+    M.multiplyMatrices(inv,b.batbone.matrixWorld);const g=G.bat.clone().applyMatrix4(M),ax=G.batAx.clone().applyMatrix4(M).sub(g).normalize();
+    return ['r','l'].map(s=>{const o={s,u:b['upperarm_'+s],l:b['lowerarm_'+s],h:b['hand_'+s],c:b['clavicle_'+s],ax};for(const n of['u','l','h','c']){o['p'+n]=new THREE.Vector3();o['q'+n]=new THREE.Quaternion();rel(o[n],o['p'+n],o['q'+n]);}
+      M.multiplyMatrices(inv,o.h.matrixWorld);const p=G.palm[s].clone().applyMatrix4(M);o.g=g.clone().addScaledVector(ax,p.sub(g).dot(ax));return o;});}
+  tuck(w){const p=this.prev,v=[0,1,2,3].map(i=>this.armAt(this.cur,i)*(p?w:1)+(p?this.armAt(p,i)*(1-w):0));if(!v.some(x=>Math.abs(x)>.004))return;
+    const Q=new THREE.Quaternion(),q2=new THREE.Quaternion();for(const [k,o] of this.armPose().entries()){const turn=v[k*2],swing=v[k*2+1];for(const n of[o.u,o.l,o.h])this.undo.push([n,n.position.clone(),n.quaternion.clone()]);
+      Q.setFromAxisAngle(o.ax,turn);const W=o.ph.clone().sub(o.g).applyQuaternion(Q).add(o.g),qh=Q.clone().multiply(o.qh),a=o.pu.distanceTo(o.pl),b=o.pl.distanceTo(o.ph),x=W.clone().sub(o.pu),d=Math.min(Math.max(x.length(),Math.abs(a-b)+.02),(a+b)*.999);x.normalize();
+      const pole=o.pl.clone().sub(o.pu);pole.addScaledVector(x,-pole.dot(x));if(pole.lengthSq()<1e-6)pole.set(0,-1,0);pole.normalize().applyQuaternion(q2.setFromAxisAngle(x,swing));
+      const ca=(a*a+d*d-b*b)/(2*a*d),E=o.pu.clone().addScaledVector(x,a*ca).addScaledVector(pole,a*Math.sqrt(Math.max(0,1-ca*ca)));
+      const qu=new THREE.Quaternion().setFromUnitVectors(o.pl.clone().sub(o.pu).normalize(),E.clone().sub(o.pu).normalize()).multiply(o.qu),ql=new THREE.Quaternion().setFromUnitVectors(o.ph.clone().sub(o.pl).normalize(),W.clone().sub(E).normalize()).multiply(o.ql);
+      o.u.quaternion.copy(o.qc).invert().multiply(qu);o.l.quaternion.copy(qu).invert().multiply(ql);o.h.quaternion.copy(ql).invert().multiply(qh);}}
   /** where a caught or carried ball sits: between both hands for a catch, else in the throwing hand */
   held(out=new THREE.Vector3()){const G=grip(),b=this.by,n=this.cur.n;this.root.updateMatrixWorld(true);
     out.copy(G.palm.r).applyMatrix4(b.hand_r.matrixWorld);if(/catch|take|pickup|dive/.test(n)){GA.copy(G.palm.l).applyMatrix4(b.hand_l.matrixWorld);if(GA.distanceTo(out)<.4)out.add(GA).multiplyScalar(.5);}return out;}

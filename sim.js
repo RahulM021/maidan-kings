@@ -128,7 +128,7 @@ export const naturalTheta={straight:2,ondrive:-24,cover:46,square:86,flick:-56,c
  * Turn a stroke into a result. e = timing error in seconds (- early, + late), win = timing window multiplier.
  * hand: +1 right-hander, -1 left-hander. Returns {hit, vel:[x,y,z], q, tag, shot,...}
  */
-export function playShot({D,shot,theta,e,win=1,bat,hand,rootX,settled=0,freePower=1,boost=1,aimed=false}){
+export function playShot({D,shot,theta,e,win=1,bat,hand,rootX,settled=0,freePower=1,boost=1,aimed=false,nerves=1}){
   const S=SHOTS[shot], line=(D.bx-(rootX-hand*.30))*-hand, h=D.by, res={shot,name:S.name,line,h,e,theta};
   if(shot==='leave') return {...res,hit:false,left:true};
   const e0=e;if(aimed)e=(e-.015)*(e<.015?.72:1);   // a touch of screen lag is allowed for, and early is forgiven more than late
@@ -141,7 +141,7 @@ export function playShot({D,shot,theta,e,win=1,bat,hand,rootX,settled=0,freePowe
   if(tq===0||reach||(q<.10&&Math.random()<.75)) return {...res,hit:false};
   // thin contact
   // a player who times it gets the shot he asked for: only clearly early or late swings find the edge
-  const pe=aimed?clamp(.40-tq,0,.4)*(def?.5:1.15):clamp((def?.30:.50)-q,0,.5)*(def?.55:.95);
+  const pe=nerves*(aimed?clamp(.40-tq,0,.4)*(def?.5:1.15):clamp((def?.30:.50)-q,0,.5)*(def?.55:.95));
   if(Math.random()<pe){
     const inside=Math.random()<(e<0?.55:.30);
     if(inside&&D.hitsStumps&&Math.random()<.55) return {...res,hit:false,chop:true};
@@ -182,34 +182,61 @@ export function flight(p,v,{max=9,grass=COND.gr}={}){
   return {pts,n:pts.length/3,rope,first,at(t,o={}){const f=clamp(t*60,0,this.n-1.001),i=Math.floor(f),u=f-i,q=this.pts;o.x=lerp(q[i*3],q[i*3+3],u);o.y=lerp(q[i*3+1],q[i*3+4],u);o.z=lerp(q[i*3+2],q[i*3+5],u);return o;}};
 }
 /* ---------------- fields: [angle from straight (+ off), distance from the bat] ---------------- */
+// out: how many stand outside the circle. Presets are legal under the ICC rules below for as many as they send out.
 export const FIELDS={
-  attack:{name:'Attacking',set:[['Slip',164,11],['Gully',138,14],['Point',92,26],['Cover',56,27],['Mid off',18,30],['Mid on',-18,30],['Midwicket',-58,27],['Square leg',-95,25],['Fine leg',-150,60]]},
-  balanced:{name:'Balanced',set:[['Slip',162,12],['Point',94,28],['Cover',58,28],['Mid off',18,32],['Mid on',-20,32],['Midwicket',-60,29],['Deep square',-96,61],['Fine leg',-146,58],['Deep cover',70,62]]},
-  defend:{name:'Defensive',set:[['Short third',142,26],['Point',90,29],['Deep cover',62,63],['Long off',17,68],['Long on',-17,68],['Deep midwicket',-58,63],['Deep square',-98,61],['Fine leg',-146,58],['Extra cover',40,30]]},
-  spin:{name:'Spin web',set:[['Slip',166,5],['Point',92,27],['Cover',52,27],['Long off',16,68],['Mid on',-20,30],['Midwicket',-52,28],['Deep square',-94,61],['Short fine leg',-140,24],['Deep cover',68,62]]},
-  off:{name:'Off-side trap',set:[['Slip',163,12],['Gully',138,16],['Point',94,28],['Cover point',76,30],['Cover',54,29],['Mid off',20,31],['Deep cover',66,63],['Mid on',-20,32],['Fine leg',-148,58]]},
-  leg:{name:'Leg-side trap',set:[['Leg slip',-160,12],['Short leg',-78,8],['Midwicket',-54,28],['Square leg',-96,28],['Deep midwicket',-60,63],['Deep square',-100,61],['Long on',-18,68],['Mid off',20,32],['Point',92,28]]},
-  death:{name:'All on the rope',set:[['Third man',146,58],['Deep point',98,63],['Deep cover',62,64],['Long off',18,68],['Long on',-18,68],['Deep midwicket',-58,64],['Deep square',-98,61],['Fine leg',-146,58],['Midwicket',-40,28]]} };
+  pp:{name:'Powerplay',out:2,set:[['Slip',163,12],['Point',88,26],['Cover',56,27],['Mid off',18,30],['Mid on',-18,30],['Midwicket',-56,27],['Square leg',-88,25],['Fine leg',-148,58],['Third man',146,58]]},
+  attack:{name:'Attacking',out:1,set:[['Slip',164,11],['Gully',138,14],['Point',90,26],['Cover',56,27],['Mid off',18,30],['Mid on',-18,30],['Midwicket',-58,27],['Square leg',-88,25],['Fine leg',-150,60]]},
+  balanced:{name:'Balanced',out:3,set:[['Slip',162,12],['Point',92,26],['Cover',54,27],['Mid off',18,31],['Mid on',-20,31],['Midwicket',-60,27],['Deep square',-96,61],['Fine leg',-146,58],['Deep cover',70,62]]},
+  defend:{name:'Defensive',out:5,set:[['Short third',142,25],['Point',88,26],['Deep cover',62,63],['Long off',17,68],['Long on',-17,68],['Midwicket',-50,27],['Deep square',-90,61],['Deep midwicket',-62,63],['Extra cover',38,30]]},
+  spin:{name:'Spin web',out:4,set:[['Slip',166,5],['Point',90,26],['Cover',50,27],['Long off',16,68],['Long on',-18,68],['Midwicket',-50,27],['Deep square',-94,61],['Short fine leg',-140,24],['Deep cover',68,62]]},
+  off:{name:'Off-side trap',out:2,set:[['Slip',163,12],['Gully',138,16],['Point',92,26],['Cover point',74,27],['Cover',52,28],['Mid off',20,31],['Deep cover',66,63],['Mid on',-20,31],['Fine leg',-148,58]]},
+  leg:{name:'Leg-side trap',out:2,set:[['Leg slip',-160,12],['Short leg',-74,7],['Midwicket',-50,27],['Deep midwicket',-62,63],['Deep square',-97,61],['Mid off',20,31],['Cover',52,27],['Point',90,26],['Slip',164,12]]},
+  death:{name:'Five on the rope',out:5,set:[['Third man',146,58],['Deep cover',66,64],['Long off',17,68],['Long on',-17,68],['Deep midwicket',-58,64],['Point',90,26],['Extra cover',40,28],['Midwicket',-36,28],['Short fine leg',-140,24]]},
+  close:{name:'Round the bat',out:0,test:1,set:[['Slip',166,11],['Second slip',156,12],['Gully',138,14],['Silly point',88,6],['Short leg',-74,6],['Mid off',18,30],['Mid on',-18,30],['Midwicket',-56,27],['Cover',56,27]]} };
+/* ---- ICC fielding restrictions ----
+ * The circle: two half circles of 27.43 m (30 yards) round each middle stump, joined by straight lines.
+ * T20 (20 overs or fewer): powerplay is the first 30% of the innings, to the nearest ball. Two men out, then five.
+ * One-day (more than 20 overs): first 20% two out, next 60% four out, last 20% five out.
+ * All limited-overs games: never more than five on the leg side. Every format: no more than two behind square on the leg side. */
+export const CIRCLE=27.43;
+export const inCircle=(x,z)=>{const q=Math.max(0,Math.abs(z)-STUMP);return hyp(x,q)<=CIRCLE+.01;};
+export function powerplay(overs,balls,test){if(test)return {n:0,max:9,leg:9,left:0,name:''};
+  const N=overs*6;if(overs<=20){const e=Math.round(N*.3);return balls<e?{n:1,max:2,leg:5,left:e-balls,len:e,name:'Powerplay'}:{n:0,max:5,leg:5,left:0,name:''};}
+  const a=Math.round(N*.2),b=Math.round(N*.8);return balls<a?{n:1,max:2,leg:5,left:a-balls,len:a,name:'Powerplay 1'}:balls<b?{n:2,max:4,leg:5,left:b-balls,len:b-a,name:'Powerplay 2'}:{n:3,max:5,leg:5,left:N-balls,len:N-b,name:'Powerplay 3'};}
+const spot=(a,d)=>{const r=a*Math.PI/180;return {x:-Math.sin(r)*d,z:STANCE_Z+Math.cos(r)*d};};
+export const isOut=([,a,d])=>{const p=spot(a,d);return !inCircle(p.x,p.z);};
+/** counts against the rules: men outside the circle, on the leg side, and behind square on the leg side */
+export function fieldCount(set){let out=0,leg=0,behind=0;for(const f of set){if(isOut(f))out++;if(f[1]<0&&Math.abs(f[1])<179.5)leg++;if(f[1]<0&&spot(f[1],f[2]).z<-CREASE-.15)behind++;}return {out,leg,behind};}
+export const legalField=(set,pp)=>{const c=fieldCount(set);return c.out<=pp.max&&c.leg<=pp.leg&&c.behind<=2;};
+const ORDER=['Long off','Long on','Deep cover','Deep point','Deep midwicket','Third man','Fine third','Deep square','Fine leg'];   // who comes in first
+/** the same field, brought inside the rules: extra deep men come up to the ring on the same line */
+export function legalise(set,pp){if(legalField(set,pp))return set;const S=set.map(f=>[...f]);let g=0;
+  while(fieldCount(S).behind>2&&g++<9){const k=S.findIndex(f=>f[1]<0&&spot(f[1],f[2]).z<-CREASE-.15);S[k][1]=-80;S[k][0]=posName(-80,S[k][2]);}
+  while(fieldCount(S).leg>pp.leg&&g++<20){const k=S.findIndex(f=>f[1]<0);S[k][1]=Math.min(150,-S[k][1]);S[k][0]=posName(S[k][1],S[k][2]);}
+  while(fieldCount(S).out>pp.max&&g++<40){const L=S.map((f,i)=>[i,isOut(f)?ORDER.indexOf(f[0]):99]).filter(q=>q[1]<99).sort((a,b)=>(a[1]<0?50:a[1])-(b[1]<0?50:b[1])),f=S[L[0][0]];let d=Math.min(f[2],44);while(d>15&&isOut([f[0],f[1],d]))d-=.5;f[2]=d-.6;f[0]=posName(f[1],f[2]);}
+  // two men must not stand on top of each other
+  for(let i=0;i<S.length;i++)for(let j=0;j<i;j++){const p=spot(S[i][1],S[i][2]),q=spot(S[j][1],S[j][2]);if(hyp(p.x-q.x,p.z-q.z)<5){const s=S[i][1]>=S[j][1]?1:-1;for(let k=0;k<12;k++){const t=[S[i][0],S[i][1]+s*3,S[i][2]];if(Math.abs(t[1])>170)break;if(isOut(t))t[2]-=1.2;S[i]=t;const u=spot(t[1],t[2]);if(hyp(u.x-q.x,u.z-q.z)>7)break;}S[i][0]=posName(S[i][1],S[i][2]);}}
+  return S;}
 export const setOf=I=>I.field==='custom'&&I.cfield?I.cfield:(FIELDS[I.field]||FIELDS.balanced).set;
 export const posName=(a,d)=>{const o=a>0,x=Math.abs(a),far=d>46,near=d<16;if(x<32)return far?(o?'Long off':'Long on'):near?(o?'Silly mid off':'Silly mid on'):(o?'Mid off':'Mid on');if(x<78)return far?(o?'Deep cover':'Deep midwicket'):near?(o?'Short cover':'Short midwicket'):(o?'Cover':'Midwicket');if(x<116)return far?(o?'Deep point':'Deep square'):near?(o?'Silly point':'Short leg'):(o?'Point':'Square leg');if(x<152)return far?(o?'Third man':'Fine leg'):near?(o?'Gully':'Leg gully'):(o?'Short third':'Short fine leg');return far?(o?'Fine third':'Long stop'):(o?'Slip':'Leg slip');};
 export const fieldPos=(set,hand)=>set.map(([n,a,d])=>{const r=a*Math.PI/180;let x=-hand*Math.sin(r)*d,z=STANCE_Z+Math.cos(r)*d;const k=Math.sqrt((x/(RX-3.5))**2+(z/(RZ-3.5))**2);if(k>1){x/=k;z/=k;}return {n,x,z};});
 /** Who gets to the ball first, where, and how? fielders: [{x,z,skill,keeper}] */
 export function planField(F,fielders,{diff=1}={}){
   let best=null;const lim=F.rope?F.rope.t:1e9,o={};
-  const skip=new Set();
-  for(let i=6;i<F.n;i++){const t=i/60;if(t>=lim-.02)break;F.at(t,o);if(o.y>2.45)continue;
+  const skip=new Set();let div=null;   // a dive is kept in reserve: used only if nobody can get there on his feet in time
+  for(let i=6;i<F.n;i++){const t=i/60;if(t>=lim-.02)break;if(div&&(t>div.t+.95||div.air&&F.first&&t>F.first.t))break;F.at(t,o);if(o.y>2.45)continue;
     for(let k=0;k<fielders.length;k++){if(skip.has(k))continue;const f=fielders[k],d=hyp(o.x-f.x,o.z-f.z),sp=5.6+f.skill*.016,re=(f.keeper?.16:f.slow?.62:.26)-f.skill*.0008;
       const run=Math.max(0,t-re),cov=run<.35?sp*run*run/.7:sp*(run-.175);const need=d-(o.y>1.2?.55:.75);
       const dive=!f.slow&&need>cov&&need-1.35<=cov&&o.y<1.5&&d>1;
-      if(need<=cov||dive){
+      if(need<=cov||dive&&!div){
         F.at(Math.max(0,t-.05),q0);const bs=hyp(o.x-q0.x,o.y-q0.y,o.z-q0.z)/.05, air=!F.first||t<F.first.t;
         // hot shots can beat a fielder
         const beat=clamp((bs-17)/34,0,.62)*(t<1.6?1:.35)*(1.35-f.skill/120)+(dive?.30-f.skill/500:0)+(air&&o.y<.16?.1:0);
-        if(Math.random()<beat){skip.add(k);if(d<2.5)(best_misses.push({k,t}));continue;}
-        best={k,t,x:o.x,y:o.y,z:o.z,air,dive,bs,run:d};break;}
+        if(Math.random()<beat){skip.add(k);if(d<2.5)(best_misses.push({k,t,dive}));continue;}
+        const got={k,t,x:o.x,y:o.y,z:o.z,air,dive,bs,run:d};if(dive){div=got;continue;}if(div&&div.air&&!air)continue;best=got;break;}
     }
     if(best)break;}
-  const misses=best_misses.splice(0);
+  if(!best)best=div;const misses=best_misses.splice(0);
   if(!best){ if(F.rope) return {rope:F.rope,misses};
     // nobody cuts it off: the nearest man collects it where it stops
     F.at(1e9,o);let k=0,m=1e9;fielders.forEach((f,i)=>{const d=hyp(f.x-o.x,f.z-o.z);if(d<m){m=d;k=i;}});
@@ -236,26 +263,44 @@ export function aiBowl({bowler,over,overs,settled=.2,hand,diff=.5,last}){
   const tn=type.tn*(bowler.lh?-1:1)*(.75+bowler.bowl/200);return {type,L:clamp(L,.9,13),tx:-hand*line-tn*.55};
 }
 export const difficulty=D=>clamp((Math.abs(D.tn)*.9+Math.abs(D.sw)*.5)+(D.L>1.4&&D.L<2.9?.55:0)+(D.L>5.6&&D.L<7.8?.16:0)+(D.L>10?.25:0)+(D.type.id==='slow'?.35:0)+(D.kmh>142?.18:0),0,1.3);
-export function aiBat({D,bat,hand,rootX,aggr=.4,settled=0,skill=.5,fielders=[],read=0}){
+export function aiBat({D,bat,hand,rootX,aggr=.4,settled=0,skill=.5,fielders=[],read=0,pat=0,err=1}){
   const line=(D.bx-(rootX-hand*.30))*-hand,h=D.by,df=difficulty(D);
   if(line>.95||line<-.85||h>1.95) return {shot:'leave',theta:0,e:0};
   if(line>.45&&h>.5&&!D.hitsStumps&&Math.random()>aggr+.55) return {shot:'leave',theta:0,e:0};
-  const loft=Math.random()<aggr*aggr*.46+(bat.pow-70)/700, block=!loft&&Math.random()<clamp(.42-aggr*.62+df*.22,.02,.6);
+  // pat: Test patience. Leave what need not be played, block the good ones, keep it on the ground
+  if(pat&&!D.hitsStumps&&line>.30&&Math.random()<pat*.62*(1-aggr*.7))return {shot:'leave',theta:0,e:0};
+  const loft=Math.random()<(aggr*aggr*.46+(bat.pow-70)/700)*(1-pat*.8), block=!loft&&Math.random()<clamp(.42-aggr*.62+df*.22+pat*.34,.02,.78);
   let names=block?['defend','backdef']:loft?['loft','inout','slog','hook','upper','slogsweep','whip','charge','scoop','revramp','switch','lap','tennis']:['straight','ondrive','cover','square','flick','cut','latecut','pull','sweep','glance','punch','reverse'];
   let b=null,bs=-1;for(const n of names){const v=suit(SHOTS[n],line,h)*rnd(.8,1.15)*(n==='sweep'&&!D.spin?.4:1)*(n==='glance'||n==='latecut'?.7:1)*(SHOTS[n].odd?.62+aggr*.22:1)*(n==='slogsweep'&&!D.spin?.6:1);if(v>bs){bs=v;b=n;}}
   const S=SHOTS[b];let th=naturalTheta[b],g=-1;
   for(let i=0;i<4;i++){const c=lerp(S.th[0],S.th[1],rnd(.12,.88));let m=180;for(const f of fielders){const a=Math.atan2(-hand*(f.x-rootX),f.z-STANCE_Z)*180/Math.PI,d=hyp(f.x,f.z-STANCE_Z);let q=Math.abs(((a-c+540)%360)-180);if(loft&&d<40)q+=25;m=Math.min(m,q);}if(m>g){g=m;th=c;}}
-  const sg=.088*(1.45-bat.bat/125)*(1+df*.75)*(1.18-skill*.34)*(1-settled*.24)*(1-read*.22)*(loft?1.10:1)*(block?.72:1);
+  const sg=.088*(1.45-bat.bat/125)*(1+df*.75)*(1.18-skill*.34)*(1-settled*.24)*(1-read*.22)*(loft?1.10:1)*(block?.72:1)*err;
   return {shot:b,theta:th,e:gauss()*sg+(D.type.id==='slow'?-.022:0)+(D.kmh>143?.008:0)};
 }
+/* ---------------- lbw and ball tracking ---------------- */
+const HALF=.1143, TOP=.737;   // half the width of the wicket; top of the bails
+/** What ball tracking shows for this ball if it hit the pad at z=-8.72. Zones follow the ICC player review rules:
+ *  pitching goes by the centre of the ball; on impact and wickets, a ball only partly inside is umpire's call. */
+export function track(D,hand,shot){
+  const tp=D.tAt(-8.72),i=D.pos(tp,{}),s=D.pos(D.tStump,{}),off=v=>-hand*v,zone=x=>Math.abs(x)<=HALF?2:Math.abs(x)<=HALF+R?1:0;
+  const pitch=D.full?'full':off(D.tx)<-HALF?'leg':off(D.tx)>HALF?'off':'line';
+  const iz=zone(i.x),impact=iz===2?'line':iz===1?'call':off(i.x)>0?'off':'leg';
+  const wz=Math.min(zone(s.x),s.y<=TOP?2:s.y<=TOP+R?1:0),wicket=wz===2?'hit':wz===1?'call':'miss';
+  const offer=shot!=='leave'&&shot!=='none',dead=pitch==='leg'||impact==='leg'||(impact==='off'&&offer)||wicket==='miss';
+  const call=!dead&&(impact==='call'||wicket==='call');
+  return {tp,ix:i.x,iy:i.y,sx:s.x,sy:s.y,pitch,impact,wicket,dead,call,out:!dead&&!call,margin:Math.max(Math.abs(s.x)-HALF,s.y-TOP)};}
+/** The umpire has one look at full speed. Mostly right; now and then not. */
+export function umpireLbw(t){if(t.out)return Math.random()<(t.margin>-.05?.80:.91);if(t.call)return Math.random()<.45;
+  const close=t.pitch!=='leg'||Math.random()<.35;return close&&t.margin<.10&&Math.random()<(t.wicket==='miss'?.15:.11);}
 /** Outcome when nothing was hit. */
-export function missed({D,shot,hand,rootX,res}){
-  const front=!['pull','hook','cut','upper','backdef','punch','leave'].includes(shot),l=res?res.line:0;
+export function missed({D,shot,hand,rootX,res,test}){
+  const l=res?res.line:0;
   const body=shot!=='leave'&&Math.abs(D.bx-(rootX-hand*.12))<.21&&D.by<.72&&!['cut','upper','inout','latecut','square'].includes(shot);
-  if(body&&!(res&&res.chop)&&!(D.hitsStumps&&Math.random()<.45)){
-    const offline=(D.tx*-hand), legSide=offline<-.16, struck=Math.abs(D.bx)<.16&&D.hitsStumps;
-    return {pad:true,appeal:struck||Math.abs(D.bx)<.24,lbw:struck&&!legSide&&Math.random()<.90,legSide,struck};}
+  if(body&&!(res&&res.chop)&&!(D.hitsStumps&&Math.random()<.30)){
+    const t=track(D,hand,shot),nick=shot!=='none'&&res&&!res.left&&Math.random()<.07;   // now and then there is a faint inside edge first
+    return {pad:true,track:t,nick,appeal:t.out||t.call||(t.margin<.11&&!(t.pitch==='leg'&&t.margin>.03))};}
   if(D.hitsStumps||(res&&res.chop)) return {bowled:true,chop:!!(res&&res.chop)};
-  const wide=(-hand*D.sx)>.92||(-hand*D.sx)<-.62||D.sy>2.05;
-  return {wide:wide,keeper:true,stumped:D.spin&&(((shot==='loft'||shot==='slog'||shot==='inout')&&!wide&&Math.random()<.20)||(shot==='charge'&&Math.random()<.85))};
+  const ox=-hand*D.sx,wide=ox>(test?1.25:.92)||ox<(test?-.95:-.62)||D.sy>(test?2.3:2.05);
+  const beat=!wide&&res&&!res.left&&shot!=='none'&&l>-.1&&l<.62&&D.by<1.3&&Math.random()<.20;   // past the edge: the keeper goes up
+  return {wide,keeper:true,beat,stumped:D.spin&&(((shot==='loft'||shot==='slog'||shot==='inout')&&!wide&&Math.random()<.20)||(shot==='charge'&&Math.random()<.85))};
 }

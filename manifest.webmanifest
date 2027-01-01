@@ -1,1 +1,40 @@
-{"name":"Maidan Kings","short_name":"Maidan Kings","start_url":"/","display":"fullscreen","orientation":"landscape","background_color":"#241509","theme_color":"#e2341d","icons":[{"src":"/icon.png","sizes":"512x512","type":"image/png"}]}
+{
+ "id": "/",
+ "name": "Maidan Kings",
+ "short_name": "Maidan Kings",
+ "description": "3D cricket for phone and computer: quick games, Test matches, reviews and five grounds.",
+ "start_url": "/",
+ "scope": "/",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#241509",
+ "theme_color": "#241509",
+ "categories": [
+  "games",
+  "sports"
+ ],
+ "icons": [
+  {
+   "src": "/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

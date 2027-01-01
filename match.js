@@ -52,9 +52,9 @@ export class Match extends Game{
   /** the pitch wears and the ball ages in a Test */
   wear(){const M=this.M,I=this.I,P=ground(M.ground).play;if(!M.test)return;if(I.balls-I.ball0>=480&&I.balls%6===0){I.ball0=I.balls;this.ui.note('New ball taken');}const a=(I.balls-I.ball0)/6,u=M.bowled/(M.overs*6);S.COND.sw=P.sw*(a<12?1.3:a<25?1.08:.86);S.COND.tn=P.tn*(.92+.55*u);S.COND.bo=P.bo*(1+(Math.random()-.5)*.16*u);S.COND.gr=P.gr;}
   /** Test batting: see off the good ball, cash in once settled, hurry only when the match needs it */
-  aggrTest(){const I=this.I,b=I.bat[I.st],L=this.left;let a=.20+.20*b.set-.012*I.wkts+.34*this.brisk;if(I.target){const r=(I.target-I.runs)/Math.max(1,L)*6;a=r>13?.12:clamp(.16+r/14,.16,.85);}else if(this.M.cur===2&&this.lead()>40)a+=.14+.2*(1-L/(this.M.overs*6));else if(!this.M.cur&&L<this.M.overs*3.4)a+=.12;return clamp(a,.08,.9);}
+  aggrTest(){const I=this.I,b=I.bat[I.st],L=this.left;let a=.20+.20*b.set-.012*I.wkts+.46*this.brisk;if(I.target){const r=(I.target-I.runs)/Math.max(1,L)*6;a=r>13?.12:clamp(.16+r/14,.16,.85);}else if(this.M.cur===2&&this.lead()>40)a+=.14+.2*(1-L/(this.M.overs*6));else if(!this.M.cur&&L<this.M.overs*3.4)a+=.12;return clamp(a,.08,.9);}
   /** how the computer bats in a Test. Short Tests have livelier pitches, or nobody would ever get twenty wickets */
-  testBat(){const M=this.M;if(!M.test)return {};const h=this.brisk;return {pat:clamp(1-this.aggr()*1.3,.1,1)*.62*(1-h),err:1.27+.58*h+Math.max(0,h-.55)*.95};}
+  testBat(){const M=this.M;if(!M.test)return {};const h=this.brisk;return {pat:clamp(1-this.aggr()*1.3,.1,1)*.62*(1-h),err:1.25+.56*h+Math.max(0,h-.55)*.95,air:clamp(this.I.bat[this.I.st].set*1.2+.25+.4*h,.3,1)};}
   /** how hurried this Test is: 1 for thirty overs in all, 0 for a full five days of ninety */
   get brisk(){return clamp(1-Math.log(this.M.overs/30)/Math.log(15),0,1);}
   /** should the computer captain close the innings? */
@@ -86,8 +86,8 @@ export class Match extends Game{
     else{b.b++;}
     const r0=b.r;I.runs+=o.runs||0;b.r+=o.runs||0;w.r+=o.runs||0;I.part.r+=(o.runs||0)+(legal?0:1);if(legal)I.part.b++;if(o.four)b.f4++;if(o.six)b.f6++;
     if(M.test){ // confidence: built ball by ball with good strokes, dented by a play and miss
-      const q=o.res,c0=b.set;let d=0;if(q&&!o.wide){const df=q.shot==='defend'||q.shot==='backdef';d=q.left?.006:q.edge?-.055:!q.hit?-.03:q.tag==='Perfect'?(df?.018:.032):q.tag==='Good'?(df?.014:.022):q.tq>.5?.006:-.012;}
-      if(!o.out)b.set=clamp(b.set+d+(o.runs||0)*.004+(o.four||o.six?.016:0),.03,1);b.dc=b.set-c0;}
+      const q=o.res,c0=b.set,own=!quiet&&I.bt.id===M.user;let d=0;   // played by hand it builds slowly; the computer's own batting is quicker to settleif(q&&!o.wide){const df=q.shot==='defend'||q.shot==='backdef';d=q.left?.005:q.edge?-.055:!q.hit?-.03:q.tag==='Perfect'?own?(df?.012:.018):(df?.022:.042):q.tag==='Good'?own?(df?.010:.013):(df?.018:.030):q.tq>.5?.006:-.012;}
+      if(!o.out)b.set=clamp(b.set+d+(own?.5:1)*((o.runs||0)*.004+(o.four||o.six?.016:0)),.03,1);b.dc=b.set-c0;}
     else if(!o.wide&&!o.out)b.set=clamp(b.set+.045+(o.runs||0)*.022,0,1);if(o.th!==undefined&&!o.wide)I.shots.push([Math.round(o.th),o.runs||0,o.out?1:0,this.hand||1]);
     if(b.r>=50&&r0<50)e.fifty=true;if(b.r>=100&&r0<100)e.hundred=true;
     if((o.runs||0)%2)[I.st,I.ns]=[I.ns,I.st];
@@ -167,7 +167,7 @@ export class Match extends Game{
   syncAll(){for(const a of this.actors.filter(a=>a.gear.bat)){a.dispose();}this.actors=this.actors.filter(a=>!a.gear.bat);this.rec.length=0;this.sA=this.batter(this.I.st);this.sB=this.batter(this.I.ns);}
   quick(){const o=this.quick0();o.res=this.qres;return o;}
   quick0(){const M=this.M,I=this.I,bw=I.bw.players[I.bowler],bat=I.bt.players[I.st],hand=bat.lh?-1:1,rootX=hand*.3,ub=I.bt.id===M.user,sk=ub?1-DIFF[M.diff].ai*.6:DIFF[M.diff].ai,F=S.fieldPos(this.fset(),hand).map(f=>({...f,skill:76}));F.push({x:0,z:-STP(bw),skill:86,keeper:true},{x:-.5,z:6.5,skill:58});this.hand=hand;const idx=I.bw.players.map((p,i)=>i).filter(i=>i!==I.bowler&&I.bw.players[i].role!=='Keeper'),kp=I.bw.players.findIndex(p=>p.role==='Keeper');
-    const a=S.aiBowl({bowler:bw,over:Math.floor(I.balls/6),overs:M.test?1e4:M.overs,hand,diff:.5}),D=S.makeDelivery({bowler:bw,...a}),c=S.aiBat({D,bat,hand,rootX,aggr:this.aggr(),settled:I.bat[I.st].set,skill:sk,fielders:F,...this.testBat()}),res=S.playShot({D,shot:c.shot,theta:c.theta,e:c.e,bat,hand,rootX,settled:I.bat[I.st].set,nerves:M.test?1.3-.7*I.bat[I.st].set:1});this.qres=res;
+    const a=S.aiBowl({bowler:bw,over:Math.floor(I.balls/6),overs:M.test?1e4:M.overs,hand,diff:.5}),D=S.makeDelivery({bowler:bw,...a}),c=S.aiBat({D,bat,hand,rootX,aggr:this.aggr(),settled:I.bat[I.st].set,skill:sk,fielders:F,...this.testBat()}),res=S.playShot({D,shot:c.shot,theta:c.theta,e:c.e,bat,hand,rootX,settled:I.bat[I.st].set,nerves:M.test?1.3-.7*I.bat[I.st].set:1,freePower:M.test?S.testLoft(I.bat[I.st].set+(ub?0:.22)):1});this.qres=res;
     if(!res.hit){const m=S.missed({D,shot:c.shot,hand,rootX,res,test:M.test});return m.bowled?{runs:0,out:'bowled'}:m.pad&&!m.nick&&!m.track.dead&&(!m.track.call||Math.random()<.45)?{runs:0,out:'lbw'}:m.stumped?{runs:0,out:'stumped'}:m.wide?{runs:0,wide:true}:{runs:0};}
     const p=D.pos(D.tBat),fl=S.flight([p.x,p.y,p.z],res.vel),pl=S.planField(fl,F);const by=pl.k===undefined?0:pl.k<9?idx[pl.k]:pl.k===9?kp:I.bowler;if(pl.rope)return {runs:pl.rope.six?6:4,six:pl.rope.six,four:!pl.rope.six,th:res.th};if(pl.caught)return {runs:0,out:'caught',by,th:res.th};const r=S.safeRuns(pl,.45);return r&&Math.random()<(M.test?.005:.012)?{runs:r-1,out:'run out',who:'st',by,th:res.th}:{runs:r,th:res.th};}
   /* attract scene behind the menus */

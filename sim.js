@@ -128,6 +128,8 @@ export const naturalTheta={straight:2,ondrive:-24,cover:46,square:86,flick:-56,c
  * Turn a stroke into a result. e = timing error in seconds (- early, + late), win = timing window multiplier.
  * hand: +1 right-hander, -1 left-hander. Returns {hit, vel:[x,y,z], q, tag, shot,...}
  */
+/** Tests: a new man can only chip it over the infield. The power to clear the rope comes with confidence (0 to 1) */
+export const testLoft=c=>lerp(.64,1.05,clamp(c,0,1));
 export function playShot({D,shot,theta,e,win=1,bat,hand,rootX,settled=0,freePower=1,boost=1,aimed=false,nerves=1}){
   const S=SHOTS[shot], line=(D.bx-(rootX-hand*.30))*-hand, h=D.by, res={shot,name:S.name,line,h,e,theta};
   if(shot==='leave') return {...res,hit:false,left:true};
@@ -224,16 +226,18 @@ export const fieldPos=(set,hand)=>set.map(([n,a,d])=>{const r=a*Math.PI/180;let 
 export function planField(F,fielders,{diff=1}={}){
   let best=null;const lim=F.rope?F.rope.t:1e9,o={};
   const skip=new Set();let div=null;   // a dive is kept in reserve: used only if nobody can get there on his feet in time
-  for(let i=6;i<F.n;i++){const t=i/60;if(t>=lim-.02)break;if(div&&(t>div.t+.95||div.air&&F.first&&t>F.first.t))break;F.at(t,o);if(o.y>2.45)continue;
-    for(let k=0;k<fielders.length;k++){if(skip.has(k))continue;const f=fielders[k],d=hyp(o.x-f.x,o.z-f.z),sp=5.6+f.skill*.016,re=(f.keeper?.16:f.slow?.62:.26)-f.skill*.0008;
-      const run=Math.max(0,t-re),cov=run<.35?sp*run*run/.7:sp*(run-.175);const need=d-(o.y>1.2?.55:.75);
-      const dive=!f.slow&&need>cov&&need-1.35<=cov&&o.y<1.5&&d>1;
+  for(let i=6;i<F.n;i++){const t=i/60;if(t>=lim-.02)break;if(div&&(t>div.t+.45||div.air&&F.first&&t>F.first.t))break;F.at(t,o);if(o.y>2.45)continue;
+    for(let k=0;k<fielders.length;k++){if(skip.has(k))continue;const f=fielders[k],d=hyp(o.x-f.x,o.z-f.z),sp=5.2+f.skill*.016,re=(f.keeper?.16:f.slow?.62:.38)-f.skill*.0008;
+      const run=Math.max(0,t-re),cov=run<.35?sp*run*run/.7:sp*(run-.175);const need=d-(o.y>1.2?.60:.95);   // a stride and a stretch
+      let dive=!f.slow&&need>cov&&need-1.15<=cov&&o.y<1.5&&d>1;
+      if(dive)for(const w of[.08,.2]){F.at(t+w,q1);if(q1.y<1.5&&hyp(q1.x-f.x,q1.z-f.z)-.95-cov-sp*w*.9<need-cov-.04){dive=false;break;}}   // it is still coming to him: stay on his feet
       if(need<=cov||dive&&!div){
         F.at(Math.max(0,t-.05),q0);const bs=hyp(o.x-q0.x,o.y-q0.y,o.z-q0.z)/.05, air=!F.first||t<F.first.t;
-        // hot shots can beat a fielder
-        const beat=clamp((bs-17)/34,0,.62)*(t<1.6?1:.35)*(1.35-f.skill/120)+(dive?.30-f.skill/500:0)+(air&&o.y<.16?.1:0);
-        if(Math.random()<beat){skip.add(k);if(d<2.5)(best_misses.push({k,t,dive}));continue;}
-        const got={k,t,x:o.x,y:o.y,z:o.z,air,dive,bs,run:d};if(dive){div=got;continue;}if(div&&div.air&&!air)continue;best=got;break;}
+        // he is there: a hot one may burst through his hands, but it is never let by untouched. Only a dive can miss, and then by a clear distance
+        const hot=clamp((bs-17)/34,0,.62)*(t<1.6?1:.35)*(1.35-f.skill/120)+(air&&o.y<.16?.1:0);let fumble=false;
+        if(dive&&need-cov>.5&&Math.random()<.34-f.skill/500+hot*.5){skip.add(k);best_misses.push({k,t,dive,x:o.x,z:o.z});continue;}
+        if(!(air&&o.y>.05)&&Math.random()<hot*.5+(dive?.12:.012))fumble=true;
+        const got={k,t,x:o.x,y:o.y,z:o.z,air,dive,bs,run:d,fumble};if(dive){div=got;continue;}if(div&&div.air&&!air)continue;best=got;break;}
     }
     if(best)break;}
   if(!best)best=div;const misses=best_misses.splice(0);
@@ -242,11 +246,11 @@ export function planField(F,fielders,{diff=1}={}){
     F.at(1e9,o);let k=0,m=1e9;fielders.forEach((f,i)=>{const d=hyp(f.x-o.x,f.z-o.z);if(d<m){m=d;k=i;}});
     return {k,t:Math.max(F.n/60,.4+m/6),x:o.x,y:R,z:o.z,air:false,dive:false,bs:0,run:m,misses}; }
   if(best.air&&best.y>.05){const f=fielders[best.k];
-    let p=.955-Math.max(0,best.run-6)*.010-(best.dive?.34:0)-clamp((best.bs-20)/30,0,.4)*(best.t<1.1?1:.3)-(f.keeper||best.run<2&&best.t<1.1?.05:0)+(f.skill-75)/220;
+    let p=.975-Math.max(0,best.run-6)*.010-(best.dive?.34:0)-clamp((best.bs-20)/30,0,.4)*(best.t<1.1?1:.3)-(f.keeper||best.run<2&&best.t<1.1?.05:0)+(f.skill-75)/220;
     best.catchP=clamp(p*(diff),.05,.985);best.caught=Math.random()<best.catchP;}
   best.misses=misses;return best;
 }
-const q0={},best_misses=[];
+const q0={},q1={},best_misses=[];
 export const throwTime=(d,skill=75)=>.62+d/(24+skill*.07);
 export const RUN_T=2.72;
 /** Safe number of runs for a stop at plan p. margin in seconds */
@@ -263,13 +267,13 @@ export function aiBowl({bowler,over,overs,settled=.2,hand,diff=.5,last}){
   const tn=type.tn*(bowler.lh?-1:1)*(.75+bowler.bowl/200);return {type,L:clamp(L,.9,13),tx:-hand*line-tn*.55};
 }
 export const difficulty=D=>clamp((Math.abs(D.tn)*.9+Math.abs(D.sw)*.5)+(D.L>1.4&&D.L<2.9?.55:0)+(D.L>5.6&&D.L<7.8?.16:0)+(D.L>10?.25:0)+(D.type.id==='slow'?.35:0)+(D.kmh>142?.18:0),0,1.3);
-export function aiBat({D,bat,hand,rootX,aggr=.4,settled=0,skill=.5,fielders=[],read=0,pat=0,err=1}){
+export function aiBat({D,bat,hand,rootX,aggr=.4,settled=0,skill=.5,fielders=[],read=0,pat=0,err=1,air=1}){
   const line=(D.bx-(rootX-hand*.30))*-hand,h=D.by,df=difficulty(D);
   if(line>.95||line<-.85||h>1.95) return {shot:'leave',theta:0,e:0};
   if(line>.45&&h>.5&&!D.hitsStumps&&Math.random()>aggr+.55) return {shot:'leave',theta:0,e:0};
   // pat: Test patience. Leave what need not be played, block the good ones, keep it on the ground
   if(pat&&!D.hitsStumps&&line>.30&&Math.random()<pat*.62*(1-aggr*.7))return {shot:'leave',theta:0,e:0};
-  const loft=Math.random()<(aggr*aggr*.46+(bat.pow-70)/700)*(1-pat*.8), block=!loft&&Math.random()<clamp(.42-aggr*.62+df*.22+pat*.34,.02,.78);
+  const loft=Math.random()<(aggr*aggr*.46+(bat.pow-70)/700)*(1-pat*.8)*air, block=!loft&&Math.random()<clamp(.42-aggr*.62+df*.22+pat*.34,.02,.78);
   let names=block?['defend','backdef']:loft?['loft','inout','slog','hook','upper','slogsweep','whip','charge','scoop','revramp','switch','lap','tennis']:['straight','ondrive','cover','square','flick','cut','latecut','pull','sweep','glance','punch','reverse'];
   let b=null,bs=-1;for(const n of names){const v=suit(SHOTS[n],line,h)*rnd(.8,1.15)*(n==='sweep'&&!D.spin?.4:1)*(n==='glance'||n==='latecut'?.7:1)*(SHOTS[n].odd?.62+aggr*.22:1)*(n==='slogsweep'&&!D.spin?.6:1);if(v>bs){bs=v;b=n;}}
   const S=SHOTS[b];let th=naturalTheta[b],g=-1;

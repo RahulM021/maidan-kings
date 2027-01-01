@@ -212,3 +212,6 @@ body:has(.drs) #pads,body:has(.rvw) #pads,body:has(.rep) .chips,body:has(.drs) .
 /* dive: only there while it can be used */
 body:not(.candive) .dv{display:none!important}.run .dv{background:var(--blue)!important;color:#fff!important;font-size:34px!important;min-height:66px!important}#pads .dv{background:var(--blue)!important;color:#fff!important;font-size:30px;animation:dvp .5s infinite alternate}@keyframes dvp{to{filter:brightness(1.35)}}
 .candive #pads [data-k=back],.diving #pads [data-k=back],.diving .run [data-r=back]{display:none}.replaying .run,.replaying .keys,.replaying .need,.replaying .aimc{display:none!important}
+/* long phones held sideways are wider than 820 px: same small scoreboard, so the strip below it is never covered */
+@media(max-height:560px){.sb{min-height:46px}.sb>div{padding:5px 9px 2px}.sb .t{font-size:21px}.sb .r{font-size:34px;gap:6px;padding-top:8px}.sb .r small{font-size:19px}.sb .p{font-size:18px}.sb .p span{gap:9px}.istouch .sb .bo{display:none}}
+@media(max-height:560px) and (orientation:landscape){.tag,.istouch .tag{top:max(116px,30%)}}

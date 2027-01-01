@@ -64,7 +64,7 @@ export class Game{
     if(dt>0)this.streakTick();this.place(real);this.camera(real);this.ui.frame(this);this.r.render(this.scene,this.cam);
   }
   place(real){
-    this.ballM.position.copy(this.ball);const d=this.cam.position.distanceTo(this.ball);const bs=clamp(d*this.cam.fov/300,1.3,3.6)*(this.ui.isT?.68:1);this.ballM.scale.setScalar(bs);this.spin+=real*14;this.ballM.rotation.set(this.spin,.5,0);
+    this.ballM.position.copy(this.ball);const d=this.cam.position.distanceTo(this.ball);const bs=clamp(d*this.cam.fov/300,1.5,3.6)*(this.ui.isT?.66:.86)*(this.M?.test?.76:1);this.ballM.scale.setScalar(bs);this.spin+=real*14;this.ballM.rotation.set(this.spin,.5,0);
     const M=new THREE.Matrix4();let i=0;for(const a of this.actors){if(!a.root.visible)continue;a.detail(this.cam.position.distanceTo(a.root.position)*this.cam.fov<330);if(i>=20)continue;const p=a.by.pelvis;const px=p?p.position.x:0,pz=p?p.position.z:0,s=Math.sin(a.ry),c=Math.cos(a.ry);M.makeTranslation(a.x+px*a.flip*c+pz*s,.022,a.z-px*a.flip*s+pz*c);this.blob.setMatrixAt(i++,M);}this.blob.count=i;this.blob.instanceMatrix.needsUpdate=true;
     // ribbon trail
     const P=this.trP;if(this.trailOn){P.unshift(this.ball.clone());if(P.length>this.trN)P.pop();}else if(P.length)P.pop();const pa=this.trail.geometry.attributes.position,aa=this.trail.geometry.attributes.a,vd=v3(),sd=v3();
@@ -206,7 +206,8 @@ export class Game{
     this.ui.speed(D.kmh);const cue=this.userBats&&M.diff<2;if(this.userBats||this.userBowls){this.mk.g.visible=true;this.mk.g.position.set(plan.tx,0,Math.max(-9.6,D.zb));}this.cueG.visible=cue;this.cueG.position.set(D.bx,0,-8.5);
     let sw=null,res=null,bounced=false;const st=str.set;this.presses.length=0;
     const swing=(kind,th,tp,ai)=>{const lineX=(D.bx-(this.rootX-hand*.30))*-hand,shot=ai||S.chooseShot(kind,th,lineX,D.by,spin),e=tp+S.SWING-D.tBat;
-      res=S.playShot({D,shot,theta:th,e,win:this.userBats?df.win*(M.test?.90+.26*st:st>.95?1.12:1):1,bat:this.sA.p,hand,rootX:this.rootX,settled:st,freePower:M.test?.97+.08*st:st>.95?1.05:1,nerves:M.test?1.3-.7*st:1,boost:this.userBats?1.13:1,aimed:this.userBats});sw={tp,shot,e};
+      res=S.playShot({D,shot,theta:th,e,win:this.userBats?df.win*(M.test?.90+.26*st:st>.95?1.12:1):1,bat:this.sA.p,hand,rootX:this.rootX,settled:st,freePower:M.test?S.testLoft(st+(this.userBats?0:.22)):st>.95?1.05:1,nerves:M.test?1.3-.7*st:1,boost:this.userBats?1.13:1,aimed:this.userBats});sw={tp,shot,e};
+      if(M.test&&this.userBats&&S.SHOTS[shot].air&&res.hit&&!res.edge&&st<.6&&!I.loftTip){I.loftTip=1;setTimeoutG(this,.9,()=>this.ui.note('Lofts grow with confidence'));}
       const latest=D.tAt(-9.30);if(res.hit&&tp+.07>latest)res={...res,hit:false,edge:null,tag:'Too late'};   // the ball is already past the bat: a miss, not a hit out of thin air
       const a=this.sA,c=S.SHOTS[shot].clip,m=store.meta[c],h=a.p.ht||1;sw.tc=D.tBat;
       // the batter turns his shoulders so the bat finishes along the line the ball takes
@@ -310,7 +311,7 @@ export class Game{
     const go=()=>{if(R.dv&&this.t<R.up){R.want++;return;}R.dv=R.wd=null;R.live=true;R.p=0;ends.forEach(([a,e],i)=>{if(a.cur.n.startsWith('s_')){a.settle('b_run',.24);a.speed=1.05;}else a.play('b_run',{fade:.16,speed:1.05});from[i]=[a.x,a.z];});};
     /* a dive: the bat reaches the crease well before the body, but he is on the ground for a while afterwards */
     const dive=()=>{const a=(ends.find(([q,e])=>-e===(R.tend??-1))||ends[0])[0];R.dv=a;R.d0=this.t;R.zs=Math.abs(a.z)*(a.z*(R.tend??-1)<0?-1:1);R.ze=clamp(R.zs+2.35,7.45,7.95);R.up=this.t+1.7;a.play('b_dive',{fade:.12});setTimeoutG(this,.28,()=>{sound.thud(.35);this.burst(v3(a.x,.05,a.z),16,['#d9bd86','#b89a62'],1.6,1.3,.6);});this.tasks.add(()=>{if(a.cur.n!=='b_dive')return false;if(a.done){a.play('b_nonstrike',{fade:.25});return false;}});};
-    const lane=a=>(a===sA?hand:-hand)*1.35;
+    const lane=a=>a===sB&&R.lane!==undefined&&Math.abs(R.lane)>1.35&&R.n<1?R.lane:(a===sA?hand:-hand)*1.35;
     const run=dt=>{if(!R.live){if(R.want>0&&!R.dead){R.want--;go();}return;}R.p+=dt/(R.T*(R.n?1.0:1.05)*(R.back?.8:1));const k=clamp(R.p,0,1);ends.forEach(([a,e],i)=>{a.x=lerp(from[i][0],lane(a),clamp(k*5,0,1));a.z=R.dv===a?-e*lerp(R.zs,R.ze,1-(1-clamp((this.t-R.d0)/((R.ze-R.zs)/3.5),0,1))**2):lerp(from[i][1],-e*HOME,k);const w=Math.atan2(lane(a)-a.x+.0001,-e);a.ry+=(((w-a.ry+Math.PI*3)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI)*(1-Math.exp(-dt*15));});
       if(R.wd&&!R.dv&&!R.back&&R.p>=.80)dive();
       if(R.p>=1){R.live=false;if(!R.back)R.n++;R.back=false;ends.forEach(q=>q[1]*=-1);if(R.want>0&&!R.dead){R.want--;go();}else ends.forEach(([a])=>{if(a!==R.dv)a.play('b_nonstrike',{fade:.2});});}};
@@ -322,7 +323,14 @@ export class Game{
     this.ui.phase(user?'run':'live');
     const ctl=()=>{if(!user||R.dead)return;for(const k of this.presses.splice(0)){if(k==='run'){R.want=Math.min(R.want+1,R.live?2:1);sound.ui();}if(k==='dive'&&R.live&&!R.back&&R.p>.25&&R.p<.94)R.wd=true;if(k==='back'&&R.live&&!R.dv&&R.p<.42&&!R.back){ends.forEach(q=>q[1]*=-1);from[0]=[sA.x,sA.z];from[1]=[sB.x,sB.z];R.T=S.RUN_T;const done=R.p;R.p=1-done;R.back=true;R.want=0;ends.forEach(([a,e],i)=>{const tz=-e*HOME;from[i]=[a.x,(a.z-tz*R.p)/(1-R.p)];});}}};this.tasks.add(ctl);
     /* fielders */
-    for(const m of pl.misses||[]){const a=men[m.k].a;if(a===this.kp)continue;const q=F.at(m.t,{}),d=hyp(q.x-a.x,q.z-a.z);this.tasks.add(()=>{if(this.t-t0<Math.max(0,m.t-.3))return;a.face(0,-9);const s=Math.sin(a.ry),c=Math.cos(a.ry),side=(q.x-a.x)*c-(q.z-a.z)*s;a.play(!m.dive?'f_pickup':side>0?'f_dive_l':'f_dive_r',{fade:.08});return false;});}
+    for(const m of pl.misses||[]){const a=men[m.k].a;if(a===this.kp||a===this.bw)continue;const d=hyp(m.x-a.x,m.z-a.z),ux=(m.x-a.x)/d,uz=(m.z-a.z)/d,go=Math.max(0,d-1.85),leap=d<3||Math.random()<.3;   // he gets close, and the ball goes past his reach
+      const fin=()=>{if(!leap){a.face(this.ball.x,this.ball.z);a.play('f_idle',{fade:.2});return;}a.face(0,-9);const s=Math.sin(a.ry),c=Math.cos(a.ry);a.play(ux*c-uz*s>0?'f_dive_l':'f_dive_r',{fade:.08});};
+      if(go>.3)setTimeoutG(this,.22,()=>this.goto(a,a.x+ux*go,a.z+uz*go,Math.max(2,go/Math.max(.25,m.t-.5)),fin));else setTimeoutG(this,Math.max(0,m.t-.3),fin);}
+    /* the umpire and the batter at the other end get out of the way of anything hit at them */
+    for(const a of[this.ump,this.ump2,sB]){const q={},T=pl.rope?pl.rope.t:pl.t;let m=9,tm=0,px=0;for(let t=.08;t<T;t+=1/90){F.at(t,q);if(q.y>2)continue;const d=hyp(q.x-a.x,q.z-a.z);if(d<m){m=d;tm=t;px=q.x;}}
+      if(m<.85){const sd=a===sB?-hand:a.x===px?(Math.random()<.5?-1:1):Math.sign(a.x-px)||1,far=a===sB?px+sd*.95:px+sd*1.0;if(a===sB&&Math.sign(far-a.x)!==sd&&Math.abs(a.x-px)>.85)continue;const x0=a.x,s0=clamp(tm-.42,.03,9),dur=Math.max(.14,Math.min(.34,tm-s0));if(a===sB)R.lane=far;
+        this.tasks.add(()=>{const w=this.t-t0-s0;if(w<0)return;if(a===sB&&R.live)return false;const k=clamp(w/dur,0,1);a.x=lerp(x0,far,k*k*(3-2*k));a.y=.10*Math.sin(Math.PI*k);if(k>=1){a.y=0;return false;}});}}
+    if(!pl.rope&&!pl.caught)setTimeoutG(this,Math.max(.55,Math.min(1.1,pl.t*.6)),()=>{const u=this.ump,sd=(pl.x>0?-1:1);if(pl.t>.5&&Math.abs(u.x)<2.4)this.goto(u,sd*3.3,STUMP+1.5,3.6,()=>{u.face(0,STUMP);u.play('u_watch',{fade:.2});});});
     const mark=pl.rope?{x:pl.rope.x*.985,z:pl.rope.z*.985,t:pl.rope.t}:pl;
     men.map((m,k)=>({m,k,d:hyp(m.x-mark.x,m.z-mark.z)})).filter(q=>q.k!==pl.k&&q.m.a!==this.kp&&q.m.a!==this.bw&&!(pl.misses||[]).some(z=>z.k===q.k)).sort((a,b)=>a.d-b.d).slice(0,pl.rope?2:1).forEach((q,i)=>{const far=clamp((q.d-(pl.rope?1:5))/q.d,0,1);if(q.d>4)setTimeoutG(this,.3+i*.2,()=>{const a=q.m.a;this.goto(a,lerp(a.x,mark.x,far),lerp(a.z,mark.z,far),Math.min(6.9,q.d*far/Math.max(.6,mark.t-.2)+1),()=>a.play('f_idle',{fade:.25}));});});
     if(pl.k===undefined||men[pl.k].a!==this.kp)setTimeoutG(this,.25,()=>{const s=S.isSpin(this.bw.p);this.goto(this.kp,0,-STUMP-.62,5,()=>{this.kp.face(this.ball.x,this.ball.z);this.kp.play('f_ready',{fade:.2});});});
@@ -338,7 +346,7 @@ export class Game{
     const f=men[pl.k],a=f.a,hard=pl.air&&pl.catchP!==undefined;let clip=pl.dive?'dive':hard?(pl.y>1.3?'f_catch_high':'f_catch_low'):a===this.kp?'k_take':'f_pickup';
     this.stop(a);let ry=Math.atan2(p0.x-pl.x,p0.z-pl.z);if(clip==='dive'){ry=Math.atan2(0-f.x,-9-f.z);const s=Math.sin(ry),c=Math.cos(ry),side=(pl.x-f.x)*c-(pl.z-f.z)*s;clip=side>0?'f_dive_l':'f_dive_r';}
     const cm=store.meta[clip],h=cm.hands||[0,1,.4],ht=a.p.ht||1,s=Math.sin(ry),c=Math.cos(ry),hx=h[0]*a.flip*ht,hz=h[2]*ht,tx=pl.x-(hx*c+hz*s),tz=pl.z-(-hx*s+hz*c),x0=a.x,z0=a.z,dist=hyp(tx-x0,tz-z0),tc=Math.max(.02,pl.t-cm.contact),re=Math.min(.22,tc*.4);let st=0;
-    const chase=()=>{const w=this.t-t0;if(w<re)return;const k=clamp((w-re)/Math.max(.01,tc-re),0,1);if(st===0&&w<tc){st=1;if(dist>1.1){a.face(tx,tz);a.play('run',{fade:.12,speed:clamp(dist/(tc-re)/6,.45,1.5)});}}a.x=lerp(x0,tx,k);a.z=lerp(z0,tz,k);if(w>=tc){a.ry=ry;a.play(clip,{fade:.1});return false;}};this.tasks.add(chase);
+    const chase=()=>{const w=this.t-t0;if(w<re)return;const k=clamp((w-re)/Math.max(.01,tc-re),0,1);if(st===0&&w<tc){st=1;if(dist>1.1){a.face(tx,tz);a.play('run',{fade:.12,speed:clamp(dist/(tc-re)/6,.45,1.5)});}}a.x=lerp(x0,tx,k);a.z=lerp(z0,tz,k);if(w>=tc){a.ry=ry;a.play(clip,{fade:Math.min(.1,Math.max(.03,pl.t-w)),t:clamp(cm.contact-(pl.t-w),0,cm.contact)});return false;}};this.tasks.add(chase);
     if(hard&&pl.t>1.15&&this.userBowls&&!M.free){ // timed catch for the player in the field
       const tT=pl.t-.02;let done=false;this.presses.length=0;
       this.tasks.add(()=>{const w=this.t-t0,r=(tT-w)/.95;if(w>tT+.12||done){this.ui.ring(null);return false;}if(r<1.6){this.ui.ring(r,pl);if(this.took('hit')){done=true;const er=Math.abs(tT-w);pl.caught=Math.random()<(er<.07?.985:er<.15?.82:.30);this.ui.note(er<.07?'Safe hands':er<.15?'Juggled':'Mistimed');this.ui.ring(null);return false;}}});}
@@ -348,6 +356,12 @@ export class Game{
       if(pl.caught&&!M.free&&!this.nb){grab();sound.thud(.4);R.dead=true;R.want=0;sound.roar(1);this.world.u.excite.value=.85;await this.wait(pl.dive?.9:.55);if(thin&&M.mode!=='nets'){await this.appeal();if(!await this.decide({kind:'edge',given:Math.random()<.86,nick:true,D,t0:this.tRel}))return {runs:0,beaten:true,res:{...res,edge:null}};}return {drs:this.reviewed,out:'caught',by:a.idx,behind:a===this.kp,tEv,F,man:a,runs:0,th:res.th,dir:{x:p0.x,z:p0.z,dx,dz}};}
       if(!pl.caught){sound.groan();this.say('drop',{f:sur(a.p)});this.ui.note('Dropped!');I.drops=(I.drops||0)+1;const b0=this.ball.clone();let q=0;await this.until(()=>{q=this.t-t0-pl.t;this.ball.set(b0.x+dx*q*.9,Math.max(.036,b0.y+1.2*q-4.9*q*q),b0.z+dz*q*.9);return q>.95;});a.face(this.ball.x,this.ball.z);a.at(this.ball.x-Math.sin(a.ry)*.5,this.ball.z-Math.cos(a.ry)*.5);a.play('f_pickup',{fade:.15});if(!user)R.want=Math.max(R.want,R.n+R.want+(R.live?1:0)<1?1:0);await this.wait(.2);}
       grab();
+    }else if(pl.fumble){sound.thud(.3);sound.mood(.6);this.ui.note('Fumbled!');const b0=this.ball.clone(),vx=dx*rnd(1.6,2.6)+dz*rnd(-1.8,1.8),vz=dz*rnd(1.6,2.6)-dx*rnd(-1.8,1.8),TF=pl.dive?1.35:.85;let q=0;
+      if(!user&&!R.live&&R.n<2)R.want=Math.max(R.want,1);
+      await this.until(()=>{q=this.t-t0-pl.t;const e=(1-Math.exp(-2.2*q))/2.2;this.ball.set(b0.x+vx*e,Math.max(.036,b0.y*Math.exp(-4*q)+.5*q-2.4*q*q),b0.z+vz*e);return q>TF*.35;});
+      if(pl.dive){await this.until(()=>{q=this.t-t0-pl.t;const e=(1-Math.exp(-2.2*q))/2.2;this.ball.set(b0.x+vx*e,.036,b0.z+vz*e);return q>.9;});a.settle('f_idle',.12);}
+      const e9=(1-Math.exp(-2.2*(TF+.35)))/2.2,ex=b0.x+vx*e9,ez=b0.z+vz*e9,x1=a.x,z1=a.z,dd=hyp(ex-x1,ez-z1)||1,kk=Math.max(0,1-.5/dd),T0=this.t,T1=Math.max(.3,t0+pl.t+TF+.35-this.t);a.face(ex,ez);if(dd>1)a.play('run',{fade:.1,speed:clamp(dd/T1/6,.5,1.3)});let bent=false;
+      await this.until(()=>{q=this.t-t0-pl.t;const e=(1-Math.exp(-2.2*Math.min(q,TF+.35)))/2.2,k=clamp((this.t-T0)/T1,0,1);this.ball.set(b0.x+vx*e,.036,b0.z+vz*e);a.x=lerp(x1,x1+(ex-x1)*kk,k);a.z=lerp(z1,z1+(ez-z1)*kk,k);if(!bent&&this.t-T0>T1-.3){bent=true;a.play('f_pickup',{fade:.1,t:Math.max(0,(store.meta.f_pickup.contact||.3)-.3)});}return k>=1;});pl.dive=false;grab();
     }else{grab();sound.thud(.16);if(pl.dive){this.say('dive',{f:sur(a.p)});sound.roar(.35);this.burst(this.ball,8,['#8fae5a','#c9ab74'],1.2,1.2,.5);}}
     /* the return */
     await this.wait(pl.dive?1.0:.30);if(pl.dive&&a.cur.n.startsWith('f_dive'))a.settle('f_idle',.15);
